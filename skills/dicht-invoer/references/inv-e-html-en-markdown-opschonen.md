@@ -12,7 +12,7 @@ hoog · hard · website | wp-plugin | app | mcp | klantproject · tegenlezer: be
 ### INV-23 Draai DOMPurify op de server alleen met een actuele jsdom
 hoog · hard · api | app | mcp | klantproject · tegenlezer: bevestigd (04-10-2026)
 - Regel: Gebruik DOMPurify in Node alleen met de laatste versie van jsdom, nooit met happy-dom of een andere DOM, en werk beide pakketten samen bij.
-- Bewijs: `npm ls dompurify jsdom happy-dom linkedom` toont dompurify en jsdom op de laatste versie (op 04-10-2026: 3.4.16 en 30.1.2) en geen andere DOM in de productie-afhankelijkheden van de sanitizer; Dependabot of Renovate volgt beide. Afgevinkt met de uitvoer.
+- Bewijs: `npm ls dompurify jsdom happy-dom linkedom` toont dompurify op 3.4.17 of hoger en jsdom op de laatste versie (op 03-11-2026: dompurify 3.4.17 en jsdom 30.1.3; dompurify tot en met 3.4.16 valt onder GHSA-cg2g-xh64-v4q7, kritiek, en GHSA-mrv2-3pqr-j5jr, hoog) en geen andere DOM in de productie-afhankelijkheden van de sanitizer; Dependabot of Renovate volgt beide. Afgevinkt met de uitvoer.
 - Norm: ASVS 5.0.0 V1.3.1 (L1), V15.2.1 (L1).
 - Zie ook: WEB-03, WP-04, AI-13, WEB-07, INV-22, INV-24, INV-26, MSG-23
 

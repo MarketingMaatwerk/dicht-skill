@@ -9,7 +9,7 @@ hoog · hard · api | app | mcp · tegenlezer: gecorrigeerd (04-10-2026)
 - Norm: ASVS 5.0.0 V5.2.1 (L1), V5.2.4 (L3), V15.2.1 (L1).
 - Zie ook: WEB-44, WEB-43, WEB-46, API-60, WP-22, WP-23, WP-24, INV-33, MSG-25
 
-### INV-66 Geef busboy alle limieten mee, want de standaard is onbegrensd
+### INV-66 Geef busboy alle limieten mee, want de meeste standaarden zijn onbegrensd
 hoog · hard · api | app | mcp · tegenlezer: bevestigd (04-10-2026)
 - Regel: Maak busboy (rechtstreeks of via een pakket dat het doorgeeft) altijd aan met `limits` voor `fileSize`, `files`, `fields`, `fieldSize` en `parts`, luister naar het `limit`-signaal of controleer `truncated` aan het eind van de stream, en gebruik `info.filename` nooit als pad.
 - Bewijs: `grep -rn "busboy(" src` toont bij elke aanroep `limits` met de vijf waarden; test: limiet plus één byte wordt afgebroken en opgeruimd. Afgevinkt met grep en test.

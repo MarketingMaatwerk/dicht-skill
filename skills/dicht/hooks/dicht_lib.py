@@ -8,6 +8,7 @@ Schrijft zelf niets, behalve `schrijf_overrule` (de noodrem van Marketing Maatwe
 import datetime
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -24,6 +25,8 @@ AFGEVINKT = ("voldaan", "nvt", "uitzondering")
 _GEHEIM_BESTAND = re.compile(
     r"(^|/)\.env($|\.(?!example$|sample$|dist$|template$))|\.pem$|\.key$|\.sql(\.gz)?$|\.wpress$|\.bak$"
     r"|(^|/)id_(rsa|ed25519|ecdsa)$", re.I)
+
+
 class _GeheimBestand:
     """Zelfde gebruik als het patroon (`.search(naam)`), zonder vrijstellingen; zet een eigen vrijstelling hier, met verloopdatum (ARCH-30). `vandaag` is er voor de proef."""
 
@@ -185,19 +188,155 @@ def _datum(tekst):
     return None
 
 
-def lees_uitzonderingen(root):
-    """Leest `docs/uitzonderingen.md` (ARCH-30). Geeft {U-ID: dict}; `geldig` vraagt datum, reden en een verloopdatum in de toekomst."""
-    f = root / "docs" / "uitzonderingen.md"
-    uit = {}
-    if not f.is_file():
+# Het register van de server, met uitzonderingen van projecten zonder eigen register (akkoord van Marketing Maatwerk 01-12-2026).
+REGISTER = Path(os.environ.get("DICHT_REGISTER") or Path.home() / "docs" / "uitzonderingen.md")
+U_ID = re.compile(r"U-(?:[A-Z][A-Z0-9]*-)*\d+")
+_REGEL = r"[A-Z]{2,5}-\d{1,3}"
+# Het begin van de cel Regel (zonder haakjes): alleen regel-ID's, gevolgd door het einde of waarvoor hij geldt.
+_DEKT = re.compile(r"(%s(?:(?: ?,| en| en daarmee| ?, en daarmee) %s)*)(?= ?(?:$|\. |,? (?:alleen )?voor\b|[,;] (?:als )?staande uitzondering\b))" % (_REGEL, _REGEL))
+_ONTKEND = re.compile(r"\b(niet|geen|nooit|noch|buiten|behalve|uitgezonderd|uitzondering van|zonder|exclusief|zelfde|evenknie|zoals|"
+                      r"eerder|plaats van|anders dan|net als|uitgesloten|alleen|gehaald|vervalt|m\.u\.v)\b", re.I)
+# Woorden die "voor de hele repo" of "alleen voor branch" kleiner maken dan de vorm zegt.
+_ENGER = re.compile(r"\b(alleen voor|uitsluitend|mits|tenzij|geldt (?:niet|alleen)|niet voor|vanaf|tot (?!de verloopdatum)|commits?)\b", re.I)
+# Een rij die zegt niet meer te gelden telt niet, waar het ook staat; een zin over dit bewijs ook niet.
+_WEG = re.compile(r"ingetrokken|vervallen|be(?:e|ë)indigd|opgeheven|niet meer geldig|(?:geen|niet) akkoord|afgewezen|gesloten op|gestopt|te bevestigen|niet door Marketing Maatwerk|Marketing Maatwerk: nee|"
+                  r"\b(?:dit bewijs|deze uitzondering)\b[^.;]*\b(?:niet|geen|buiten)\b", re.I)
+
+
+def _zonder_haakjes(tekst):
+    """De tekst zonder gesloten haakjes en hun inhoud, in één keer door de tekst (een cel kan heel lang zijn)."""
+    uit, open_ = [], []
+    for teken in tekst:
+        if teken == "(":
+            open_.append(len(uit))
+        uit.append(teken)
+        if teken == ")" and open_:
+            del uit[open_.pop():]
+    return " ".join("".join(uit).split())
+
+
+def _git(root, *args):
+    omgeving = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    try:
+        r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, encoding="utf-8", errors="replace",
+                           timeout=2, env=omgeving)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def _projectnaam(root):
+    """Het pad van het project binnen de repo, of de naam van de hoofdcheckout als het project de hele repo is (in een
+    worktree dus niet de naam van de worktree). None als git het niet weet."""
+    naam, gedeeld = _git(root, "rev-parse", "--show-prefix"), _git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    if naam == "" and gedeeld and gedeeld.endswith("/.git"):
+        naam = Path(gedeeld).parent.name
+    return (naam or "").strip("/") or None
+
+
+def _branch_van(root, bewijs_pad):
+    """De branch waar de commit van dit bewijsbestand vandaan komt: uit het onderwerp van de merge waarmee hij op main (of
+    master) kwam, of de huidige branch als hij daar volgens zijn reflog zelf op is gemaakt en nog niet op main staat. None
+    bij elke twijfel: een git-fout, geen of een onbekende commit, direct op main, of een merge zonder branchnaam."""
+    try:
+        m = re.search(r"^commit: *([0-9a-f]{7,40}) *$", bewijs_pad.read_text(encoding="utf-8", errors="replace"), re.M)
+    except OSError:
+        return None
+    hoofd = (_git(root, "for-each-ref", "--format=%(refname:short)", "refs/heads/main", "refs/heads/master") or "").split()
+    commit = _git(root, "rev-parse", "--verify", "-q", m.group(1) + "^{commit}") if m and len(hoofd) == 1 else None
+    if not commit:
+        return None
+    lijn, na = _git(root, "rev-list", "--first-parent", hoofd[0]), _git(root, "rev-list", "--ancestry-path", commit + ".." + hoofd[0])
+    if not lijn or na is None or commit in lijn.split():
+        return None
+    if na:
+        merge = [c for c in lijn.split() if c in set(na.split())]
+        m = re.match(r"Merge (?:branch ')?([\w./-]+?)(?=[:' ]|$)", _git(root, "log", "-1", "--format=%s", merge[-1]) or "") if merge else None
+        return m.group(1) if m else None
+    nu = _git(root, "symbolic-ref", "--short", "HEAD")
+    gemaakt = _git(root, "log", "-g", "--format=%H %gs", "refs/heads/%s" % nu, "--") if nu else None
+    if gemaakt and re.search(r"^%s commit\b" % commit, gemaakt, re.M) and _git(root, "for-each-ref", "--contains", commit, "refs/heads/%s" % nu):
+        return nu
+    return None
+
+
+def _geldt_hier(cel, eigen, naam, bewijs_pad, branch):
+    """Geldt een uitzondering met een tussendeel (U-PROEF-034) voor deze wijziging? Alleen als een zin van de cel Regel dit
+    bewijsbestand noemt (Bewijs `...`, in het register van de server met het project ervoor), zegt een staande uitzondering
+    voor de repo of een uitzondering voor de hele repo van dit project te zijn, of "alleen voor branch `x`" zegt terwijl de
+    commit van het bewijs van die branch komt (`branch`), en die zin niets ontkent of vergelijkt. Een branch noemen
+    zonder die herkomst is niet genoeg: op dezelfde branch kan een andere wijziging staan (gesloten falen)."""
+    if not naam:
+        return False
+    los, ver = r"(?<![\w./-])", re.escape(naam)
+    bewijs = re.compile(r"(?i:\bbewijs):? (?:`[^`]+` en )*`?" + los + (r"(?:%s/)?" if eigen else "%s/") % ver + "bewijs/"
+                        + re.escape(bewijs_pad.name) + r"(?![\w/-]|\.\w)")
+    staand = re.compile(r"\bstaande uitzondering (?:per repo voor|voor de repo)\b.*" + los + "(?:~/)?" + ver + "(?:[:`]|/`)")
+    kop = _DEKT.match(_zonder_haakjes(cel))
+    na_kop = _zonder_haakjes(cel)[kop.end():].lstrip(" ,") if kop else ""
+    tak = re.match(r"alleen voor branch `([^`]+)`$", na_kop.rstrip("."))
+    beperkt = any(_ONTKEND.search(h) or _ENGER.search(h) for h in re.findall(r"\([^()]*\)", cel))
+    if branch and tak and tak.group(1) == branch and not beperkt and (eigen or re.search(los + ver + "[/:]", cel)):
+        return True
+    # "Alleen de basis van bestaande meldingen" is de enige vervolgzin die mag: de hook kan die grens niet zien (U-TEST-085)
+    if re.match(r"voor de hele repo `%s/?`(?:; vervangt %s)?(?:\. Alleen de basis van bestaande meldingen\b.*|\.?$)" % (ver, U_ID.pattern), na_kop) \
+            and not beperkt and not _ENGER.search(na_kop):
+        return True
+    for zin in re.split(r"\.\s+(?=[A-Z*`])", cel):
+        for m, ontkend in ((bewijs.search(zin), _ONTKEND), (staand.search(zin), re.compile(_ONTKEND.pattern + r"|\btot (?!de verloopdatum)", re.I))):
+            if m and not ontkend.search(_zonder_haakjes(zin[:m.start()]) + " " + _zonder_haakjes(m.group(0) + zin[m.end():])):
+                return True
+    return False
+
+
+def lees_uitzonderingen(root, bewijs_pad=None):
+    """Leest `docs/uitzonderingen.md` van het project en het register van de server (ARCH-30). Geeft {U-ID: dict};
+    `geldig` vraagt datum, reden en een verloopdatum in de toekomst. Een nummer als U-005 telt alleen in het register van
+    het project. Een nummer met een tussendeel (U-PROEF-034) telt alleen voor de wijziging waarvoor de cel Regel het geeft
+    (_geldt_hier), dekt alleen de regel-ID's waar die cel mee begint, vraagt precies zeven cellen, telt niet als het nummer
+    vaker voorkomt of in commentaar, een codeblok of een gesloten sectie staat, en telt alleen met `bewijs_pad` (de
+    auditor toetst het hele project en geeft dat niet mee)."""
+    uit, naam, branch, teksten = {}, "", None, []
+    eigen_pad, echt = root / "docs" / "uitzonderingen.md", os.path.realpath
+    if eigen_pad.is_file():
+        teksten.append((eigen_pad.read_text(encoding="utf-8", errors="replace"), echt(eigen_pad) != echt(REGISTER)))
+        for regel in teksten[0][0].splitlines():
+            c = _cellen(regel) if regel.startswith("|") else []
+            if len(c) >= 6 and re.fullmatch(r"U-\d+", c[0]):
+                verloopt = _datum(c[5])
+                uit[c[0]] = {"regels": re.findall(_REGEL, c[1]), "verloopt": verloopt,
+                             "geldig": bool(_datum(c[2]) and c[3] and c[4] and verloopt and verloopt >= datetime.date.today())}
+    if not bewijs_pad:
         return uit
-    for regel in f.read_text(encoding="utf-8", errors="replace").splitlines():
-        c = _cellen(regel) if regel.startswith("|") else []
-        if len(c) >= 6 and re.match(r"^U-\d+$", c[0]):
-            verloopt = _datum(c[5])
-            uit[c[0]] = {"regels": re.findall(r"[A-Z]{2,5}-\d{1,3}", c[1]), "verloopt": verloopt,
-                         "geldig": bool(_datum(c[2]) and c[3] and c[4] and verloopt
-                                        and verloopt >= datetime.date.today())}
+    try:  # een onleesbaar register van de server geeft geen uitzondering, en zet de hook niet uit
+        if REGISTER.is_file() and echt(REGISTER) != echt(eigen_pad):
+            teksten.append((REGISTER.read_text(encoding="utf-8", errors="replace"), False))
+    except (OSError, RuntimeError):
+        pass
+    vaker, vandaag = "\n".join(t for t, _ in teksten), datetime.date.today()
+    for tekst, eigen in teksten:
+        dicht = 0  # het niveau van de gesloten kop waar de rij onder staat
+        for regel in re.sub(r"<!--.*?(?:-->|\Z)|<(del|s)>.*?(?:</\1>|\Z)|^ {0,3}(`{3,}|~{3,}).*?(?:^ {0,3}\2|\Z)", "", tekst, flags=re.S | re.M | re.I).splitlines():
+            kop = re.match(r" {0,3}(#+)", regel)
+            if kop and (not dicht or len(kop.group(1)) <= dicht):
+                dicht = len(kop.group(1)) if re.search(r"ingetrokken|vervallen|gesloten|verlopen|voorbeeld|archief|histori|be(?:e|ë)indigd|niet meer", regel, re.I) else 0
+            c = _cellen(regel) if regel.startswith("|") and not dicht else []
+            if len(c) != 7 or not U_ID.fullmatch(c[0]) or re.fullmatch(r"U-\d+", c[0]):
+                continue
+            datum, verloopt = _datum(c[2]), _datum(c[5])
+            if naam == "":
+                naam, branch = _projectnaam(root), _branch_van(root, bewijs_pad)
+            # tekst achter de verloopdatum telt alleen als "(gekozen door Marketing Maatwerk"; dan geldt de vroegste datum in de cel
+            if re.match(r"\d{4}-\d\d-\d\d \(gekozen door Marketing Maatwerk\b", c[5]) and not re.search(r"gesloten|verlopen|niet door|ingekort|afgerond|stopt", c[5], re.I):
+                verloopt = min((d for d in map(_datum, re.findall(r"\d{4}-\d\d-\d\d|\d\d-\d\d-\d{4}", c[5])) if d), default=None)
+            m = _DEKT.match(_zonder_haakjes(c[1]))
+            if any(re.search(r"\b(?:blijft|alsnog|vervalt|gehaald|alleen|eraf)\b|^\(niet(?: voor\b|\))", h, re.I) for h in re.findall(r"\([^()]*\)", c[1])):
+                m = None  # haakjes die iets beperken of terugnemen: de dekking staat niet vast
+            uit[c[0]] = {"regels": re.findall(_REGEL, m.group(1)) if m else [], "verloopt": verloopt,
+                         "geldig": bool(datum and datum <= vandaag and re.match(r"(?:\W*)Marketing Maatwerk\b", c[3]) and c[4] and verloopt and verloopt >= vandaag
+                                        and not _WEG.search(" | ".join(c[1:]))
+                                        and len(re.findall(r"^[ \t]*\|(?:</?\w+>|[^\w|])*%s(?![\w-])" % re.escape(c[0]), vaker, re.M | re.I)) == 1
+                                        and _geldt_hier(c[1], eigen, naam, bewijs_pad, branch))}
     return uit
 
 
@@ -215,11 +354,15 @@ def _open(rid, rijen, uitz):
     if status in ("voldaan", "nvt") and bewijs:
         return None
     if status == "uitzondering":
-        m = re.search(r"U-\d+", bewijs)
+        m = re.search(r"U-\d+", bewijs)  # U-005 zoals altijd; een nummer met een tussendeel alleen als het als eerste wordt genoemd
+        if not m:
+            m = re.search(r"U-[A-Z][\w/-]*(?:\.\w[\w-]*)*", bewijs)
+            if m and re.search(r"(?:[\w-]|\b(?:geen|niet|zonder|niet onder) )$", bewijs[:m.start()], re.I):
+                m = None
         u = uitz.get(m.group(0)) if m else None
         if u and u["geldig"] and rid in u["regels"]:
             return None
-        return "uitzondering ontbreekt in het register, dekt de regel niet, of is verlopen"
+        return "uitzondering ontbreekt in het register, dekt de regel niet, is verlopen, of geldt niet voor deze wijziging"
     return {"voldaan": "voldaan zonder bewijs", "nvt": "nvt zonder reden", "": "leeg"}.get(status, status)
 
 
@@ -270,7 +413,7 @@ def beoordeel(root, oplevering=False):
             vereist.update({p["id"]: nvt.get(p["id"]) for p in lees_checklist(lijst) if p["hard"]})
     if not bewijs_pad:
         return [("-", "geen bewijsbestand in bewijs/ (draai /dicht-audit)")], "%d harde regels" % len(vereist), []
-    rijen, uitz = lees_bewijs(bewijs_pad), lees_uitzonderingen(root)
+    rijen, uitz = lees_bewijs(bewijs_pad), lees_uitzonderingen(root, bewijs_pad)
     ontbrekend = [(rid, reden) for rid, nvt_profiel in vereist.items()
                   if not nvt_profiel and (reden := _open(rid, rijen, uitz))]
     return ontbrekend, "%s, pad %s, %d harde regels, type %s" % (bewijs_pad.name, pad, len(vereist), ", ".join(types)), meldingen
@@ -442,6 +585,83 @@ def verplicht(pad, geladen, alleen_code=False):
             "geeft alleen Marketing Maatwerk (VRAAG AAN MARKETING MAATWERK); maak er zelf geen." % (pad, "; ".join("(%d) %s" % (i, s) for i, s in enumerate(stappen, 1))))
 
 
+# --- gegevensbestanden (besluit van Marketing Maatwerk 30-11-2026) ------------------------------
+# Een Edit die op een bestand uit tools/gegevensbestanden.py alleen lopende tekst wijzigt, is geen code. Getoetst per bewerking
+# op hele regels: elke gewijzigde regel is een veld uit de lijst met een tekstwaarde, en alleen die waarde verschilt. Al het
+# andere (Write, MultiEdit, replace_all, een nieuwe, weggehaalde of verplaatste regel, een ander veld, een link, opmaak) blijft code.
+GEGEVENSREGEL = re.compile(r'( *)"([A-Za-z]\w*)": ("(?:[^"\\]|\\.)*")(,?)')
+GEEN_TEKST = re.compile(r"[<>]|://|(?:javascript|vbscript|data)\s*:", re.IGNORECASE)
+
+
+def gegevensvelden(pad):
+    """De vrije tekstvelden van een gegevensbestand, op het exacte pad waar het werkelijk staat; leeg voor elk ander bestand."""
+    for k in (os.environ.get("DICHT_TOOLS"), Path(__file__).resolve().parent.parent / "tools", Path.home() / ".claude/skills/dicht/tools"):
+        bron = Path(k) / "gegevensbestanden.py" if k else None
+        if bron and bron.is_file():
+            sys.path.insert(0, str(k))
+            try:
+                from gegevensbestanden import GEGEVENSBESTANDEN
+                echt = os.path.realpath(pad)
+                return next((frozenset(v) for p, v in GEGEVENSBESTANDEN.items() if p.endswith(".json") and echt == str(THUIS / p)), frozenset())
+            except Exception:  # noqa: BLE001  een kapotte lijst geeft geen enkele vrijstelling; alles blijft code
+                return frozenset()
+    return frozenset()
+
+
+def alleen_tekst(oud, nieuw, velden):
+    """True als twee blokken hele regels alleen verschillen in de tekstwaarde van toegestane velden."""
+    import json
+    if len(oud) != len(nieuw):
+        return False
+    gewijzigd = [(o, n) for o, n in zip(oud, nieuw, strict=True) if o != n]
+    if not gewijzigd:
+        return False
+    for o, n in gewijzigd:
+        mo, mn = GEGEVENSREGEL.fullmatch(o), GEGEVENSREGEL.fullmatch(n)
+        if not (mo and mn and mo.group(1, 2, 4) == mn.group(1, 2, 4) and mo.group(2) in velden):
+            return False
+        try:
+            if any(GEEN_TEKST.search(json.loads(m.group(3))) for m in (mo, mn)):
+                return False
+        except ValueError:
+            return False
+    return True
+
+
+def gegevens_edit(pad, invoer):
+    """PreToolUse: is deze Edit een tekstbewerking op een gegevensbestand? Leest het bestand en rekent de hele regels uit."""
+    import json
+    velden = gegevensvelden(pad)
+    oud, nieuw = invoer.get("old_string"), invoer.get("new_string")
+    if not velden or invoer.get("replace_all") or not oud or not isinstance(oud, str) or not isinstance(nieuw, str):
+        return False
+    try:
+        tekst = Path(pad).read_text(encoding="utf-8")
+        if tekst.count(oud) != 1:
+            return False
+        na = tekst.replace(oud, nieuw)
+        json.loads(na)
+    except (OSError, ValueError):
+        return False
+    return alleen_tekst(tekst.split("\n"), na.split("\n"), velden)
+
+
+def gegevens_uitkomst(pad, uitkomst):
+    """Stop-hook: was deze uitgevoerde Edit een tekstbewerking op een gegevensbestand? `uitkomst` is het veld toolUseResult uit
+    het sessielog; `structuredPatch` heeft de hele gewijzigde regels. Geen of een onvolledige uitkomst: code."""
+    velden = gegevensvelden(pad)
+    blokken = uitkomst.get("structuredPatch") if velden and isinstance(uitkomst, dict) and not uitkomst.get("replaceAll") else None
+    if not isinstance(blokken, list) or not blokken or os.path.realpath(str(uitkomst.get("filePath"))) != os.path.realpath(pad):
+        return False
+    for b in blokken:
+        regels = b.get("lines") if isinstance(b, dict) else None
+        if not isinstance(regels, list) or not all(isinstance(r, str) for r in regels):
+            return False
+        if not alleen_tekst([r[1:] for r in regels if r[:1] == "-"], [r[1:] for r in regels if r[:1] == "+"], velden):
+            return False
+    return True
+
+
 # --- waar de sessie code schreef (Stop-hook, besluit van Marketing Maatwerk 17-10-2026) ---------
 SCHRIJF_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 
@@ -455,17 +675,28 @@ def geschreven_projecten(transcript, doelen_bash):
     import json
     logs = [Path(transcript)] + sorted(Path(transcript).with_suffix("").glob("subagents/*.jsonl"))
     roots, gezien = set(), {}
+    gegevens, tekst = {}, set()  # id van de aanroep -> (pad, root): een Edit op een gegevensbestand is code tenzij de uitkomst
+    #                              alleen tekst wijzigde; op id, want het log herhaalt een aanroep soms na de uitkomst (gemeten 30-11-2026)
     cd = re.compile(r"(?:^|[\s;&|(])(?:cd|pushd)(?:\s|$)")
     for log in logs:
         with open(log, "rb") as f:
             for regel in f:
-                if b'"tool_use"' not in regel:
+                if b'"tool_use"' not in regel and b'"toolUseResult"' not in regel:
                     continue
                 try:
                     d = json.loads(regel)
                 except ValueError:
                     continue
                 bericht = d.get("message") if isinstance(d, dict) else None
+                if isinstance(bericht, dict) and bericht.get("role") == "user" and isinstance(bericht.get("content"), list):
+                    uitkomsten = [b for b in bericht["content"] if isinstance(b, dict) and b.get("type") == "tool_result"]
+                    # toolUseResult hoort bij de hele logregel: alleen bruikbaar als er precies één uitkomst in staat
+                    uit = d.get("toolUseResult") if len(uitkomsten) == 1 else None
+                    for b in uitkomsten:
+                        aanroep = b.get("tool_use_id")
+                        # een mislukte of geweigerde Edit schreef niets
+                        if isinstance(aanroep, str) and aanroep in gegevens and (b.get("is_error") is True or gegevens_uitkomst(gegevens[aanroep][0], uit)):
+                            tekst.add(aanroep)
                 if not isinstance(bericht, dict) or bericht.get("role") != "assistant" or not isinstance(bericht.get("content"), list):
                     continue
                 cwd = str(d.get("cwd") or "/")
@@ -489,8 +720,11 @@ def geschreven_projecten(transcript, doelen_bash):
                                 gezien[map_] = vind_project(map_)
                             root = gezien[map_]
                             if root and not os.path.realpath(p).startswith(os.path.realpath(root / "bewijs") + "/"):
-                                roots.add(root)
-    return roots
+                                aanroep = b.get("id") if b.get("name") == "Edit" and gegevensvelden(p) else None
+                                nu = (p, root, inp.get("old_string"), inp.get("new_string"), bool(inp.get("replace_all")))
+                                if not isinstance(aanroep, str) or not aanroep or gegevens.setdefault(aanroep, nu) != nu:
+                                    roots.add(root)
+    return roots | {root for aanroep, (_, root, *_) in gegevens.items() if aanroep not in tekst}
 
 
 # --- hooklog -------------------------------------------------------------------
@@ -525,3 +759,62 @@ def overrule_van(root, sessie):
         if len(delen) == 3 and delen[1] == sessie:
             return delen[2]
     return None
+
+
+# --- globale Stop-hook (besluit van Marketing Maatwerk 23-11-2026: breder zetten) -----------------
+# De Stop-hook en de noodrem staan dan ook in ~/.claude/settings.json, met het argument `globaal`. Twee grenzen:
+# - de schakelaar: bestaat ~/.claude/dicht-stop-breed-uit, dan doen de globale aanroepen niets en geldt weer alleen
+#   de hook per project (terugdraaien zonder de instellingen te wijzigen);
+# - geen dubbele aanroep: heeft de map waar de sessie startte de hook zelf al (.claude/settings*.json met
+#   stop_bewijs.py, zoals drie gekoppelde mappen en hun worktrees), dan doet de globale aanroep niets.
+STOP_BREED_UIT = THUIS / ".claude" / "dicht-stop-breed-uit"
+
+
+def startmap(invoer):
+    """De map waar de sessie startte: de eerste `cwd` in het sessielog; zonder log de cwd van de aanroep."""
+    import json
+    log = invoer.get("transcript_path")
+    if log:
+        try:
+            with open(log, "rb") as f:
+                for regel in f:
+                    if b'"cwd"' not in regel:
+                        continue
+                    try:
+                        d = json.loads(regel)
+                    except ValueError:
+                        continue
+                    if isinstance(d, dict) and d.get("cwd"):
+                        return str(d["cwd"])
+        except OSError:
+            pass
+    return str(invoer.get("cwd") or ".")
+
+
+def eigen_stophook(start):
+    """Heeft de startmap de Stop-hook per project? Bij een git-worktree ook die van de hoofdcheckout: gemeten:
+    een sessie in een worktree zonder eigen .claude/ werd door de hook van de hoofdcheckout geblokkeerd."""
+    mappen = [Path(start)]
+    try:
+        git = (Path(start) / ".git").read_text(encoding="utf-8")
+        if git.startswith("gitdir:") and "/.git/worktrees/" in git:
+            mappen.append(Path(git[7:].strip().split("/.git/worktrees/")[0]))
+    except OSError:
+        pass
+    for m in mappen:
+        # In de thuismap is .claude/ de map van de globale instellingen, waar de globale aanroep zelf staat; dat is geen
+        # hook per project (gemeten na het live zetten 23-11-2026: anders werd elke sessie vanuit ~ overgeslagen).
+        if m.resolve() == THUIS.resolve():
+            continue
+        for naam in ("settings.json", "settings.local.json"):
+            try:
+                if "stop_bewijs.py" in (m / ".claude" / naam).read_text(encoding="utf-8", errors="replace"):
+                    return True
+            except OSError:
+                pass
+    return False
+
+
+def globaal_overslaan(invoer):
+    """True als een globale aanroep niets moet doen: schakelaar uit, of de startmap heeft de hook per project."""
+    return STOP_BREED_UIT.exists() or eigen_stophook(startmap(invoer))

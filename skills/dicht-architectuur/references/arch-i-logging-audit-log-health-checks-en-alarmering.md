@@ -17,7 +17,7 @@ hoog · hard · api | app | mcp · tegenlezer: bevestigd (04-10-2026)
 
 ### ARCH-59 Gebruik één vaste woordenlijst voor beveiligingsgebeurtenissen
 middel · richtlijn · api | app | mcp | wp-plugin · tegenlezer: bevestigd (04-10-2026)
-- Regel: Geef beveiligingsgebeurtenissen in alle projecten dezelfde namen, bij voorkeur die van de OWASP Logging Vocabulary (`authn_login_success`, `authn_login_fail`, `authn_login_lock`, `authz_fail`, `authz_admin`, `input_validation_fail`, `excess_rate_limit_exceeded`, `sensitive_read`, `sensitive_delete`, `malicious_direct_reference`, en voor MCP `mcp_prompt_injection`), en leg eigen toevoegingen vast in de loginventaris.
+- Regel: Geef beveiligingsgebeurtenissen in alle projecten dezelfde namen, bij voorkeur die van de OWASP Logging Vocabulary (`authn_login_success`, `authn_login_fail`, `authn_login_lock`, `authz_fail`, `authz_admin`, `input_validation_fail`, `excess_rate_limit_exceeded`, `sensitive_read`, `sensitive_delete`, `malicious_direct_reference`, en voor MCP `mcp_prompt_injection`, `mcp_tool_poisoning` en `mcp_resource_exhaustion`), en leg eigen toevoegingen vast in de loginventaris.
 - Bewijs: `grep -rhoE "event: ?'[a-z_]+'" src | sort -u` (of gelijkwaardig) geeft alleen namen die in de inventaris staan; een test per gebeurtenis bewijst dat hij wordt geschreven. Afgevinkt met de lijst.
 - Norm: ASVS 5.0.0 V16.2.4 (L2), V16.3.1 tot en met V16.3.3 (L2).
 - Zie ook: AUTH-14, AUTH-70, ARCH-58, ARCH-63
@@ -78,7 +78,7 @@ hoog · hard · api | app | mcp · tegenlezer: bevestigd (04-10-2026)
 ### ARCH-68 Meet per dienst vier signalen
 middel · richtlijn · api | app | mcp · tegenlezer: bevestigd (04-10-2026)
 - Regel: Meet per dienst de responstijd (p50 en p95, geslaagd en mislukt apart), het aantal verzoeken, het aandeel fouten (5xx en mislukte taken) en de verzadiging (verbindingen in de pool, lengte van de wachtrij, geheugen), en maak die cijfers per dag opvraagbaar.
-- Bewijs: Een opdracht of overzicht dat de vier cijfers voor de laatste 24 uur toont. De goedkoopste weg is de gestructureerde logs uit ARCH-58: `jq -s 'map(select(.route)) | group_by(.route) | map({route: .[0].route, n: length, fouten: (map(select(.status>=500))|length)})'`. Afgevinkt met de uitvoer. Een aparte metriekenstapel is niet verplicht; als je er een kiest, zijn in OpenTelemetry voor JavaScript sporen en metrieken stabiel en logs nog in ontwikkeling.
+- Bewijs: Een opdracht of overzicht dat de vier cijfers voor de laatste 24 uur toont. De goedkoopste weg is de gestructureerde logs uit ARCH-58: `jq -s 'map(select(.route)) | group_by(.route) | map({route: .[0].route, n: length, fouten: (map(select(.status>=500))|length)})'`. Afgevinkt met de uitvoer. Een aparte metriekenstapel is niet verplicht; als je er een kiest, zijn in OpenTelemetry voor JavaScript sporen en metrieken stabiel; over logs spreken de bronnen elkaar op 03-11-2026 tegen (de README en de CHANGELOG van opentelemetry-js: stabiel sinds `@opentelemetry/sdk-logs` 3.0.0; opentelemetry.io: nog "Development"), dus controleer de status van de gebruikte versie voordat je logs via OpenTelemetry verstuurt.
 - Norm: ASVS 5.0.0 V15.1.3 (L2).
 
 ### ARCH-69 Alarmeer op symptomen, met een drempel en een actie

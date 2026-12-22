@@ -51,7 +51,7 @@ kritiek · hard · api | app | wp-plugin | mcp | klantproject · tegenlezer: bev
 ### API-33 Maak eigen muterende routes met een extern effect idempotent
 hoog · hard · api | app | mcp · tegenlezer: bevestigd (04-10-2026)
 - Regel: Laat een POST die geld, een bestelling, een mail of een externe actie veroorzaakt een idempotentiesleutel accepteren (header `Idempotency-Key`), sla sleutel en resultaat op en geef bij herhaling het opgeslagen resultaat terug.
-- Bewijs: Test: twee identieke POST's met dezelfde sleutel geven hetzelfde antwoord en één rij. Dezelfde sleutel met een andere body geeft een fout (Mollie zelf geeft dan 400). Let op: de IETF-concepttekst voor deze header (draft-ietf-httpapi-idempotency-key-header-07) is op 18-04-2026 verlopen; de header is een gangbare afspraak, geen standaard.
+- Bewijs: Test: twee identieke POST's met dezelfde sleutel geven hetzelfde antwoord en één rij. Dezelfde sleutel met een andere body geeft een fout (Mollie zelf geeft dan 400). Let op: de IETF-concepttekst voor deze header (draft-ietf-httpapi-idempotency-key-header) staat sinds 22-10-2026 op revisie 08 (Standards Track, verloopt 25-04-2027); het is nog geen RFC, dus de header is een gangbare afspraak, geen standaard.
 - Norm: ASVS 5.0.0 V2.3.3 (L2); OWASP API Top 10 2023 API6.
 - Zie ook: API-30, API-31, API-38, DB-68, ARCH-18, AUTH-59, BIZ-30, BIZ-34, BIZ-35, BIZ-39, BIZ-41, BIZ-43, BIZ-46
 

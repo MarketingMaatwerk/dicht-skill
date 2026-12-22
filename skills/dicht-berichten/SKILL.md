@@ -5,7 +5,7 @@ description: Regels met bewijs voor code die berichten verstuurt of ontvangt (ma
 
 # dicht-berichten: e-mail, berichten en bots
 
-Sub-skill van `dicht` (batch 4, besluit 26). Bevat de 48 regels van domein MSG in zeven thema's. Begint waar de DNS-zone klaar is: wat de code in het bericht zet en wat ze met een ontvangen bericht doet. De vier regels over WhatsApp (MSG-35 tot en met MSG-38) dragen `bron niet gelezen: META`: de documentatie van Meta is alleen via een model gelezen. MSG-10 (afmelding direct verwerken) is samengevoegd met PRIV-28 en MSG-14 (onzekere verzending) met SCR-45.
+Sub-skill van `dicht` (batch 4, besluit 26). Bevat de 49 regels van domein MSG in zeven thema's. Begint waar de DNS-zone klaar is: wat de code in het bericht zet en wat ze met een ontvangen bericht doet. De vier regels over WhatsApp (MSG-35 tot en met MSG-38) dragen `bron niet gelezen: META`: de documentatie van Meta is alleen via een model gelezen. MSG-10 (afmelding direct verwerken) is samengevoegd met PRIV-28 en MSG-14 (onzekere verzending) met SCR-45.
 
 ## Zo gebruik je deze sub-skill
 
@@ -21,7 +21,7 @@ Sub-skill van `dicht` (batch 4, besluit 26). Bevat de 48 regels van domein MSG i
 |---|---|---|
 | `references/msg-a-afzender-en-verzendroute.md` | MSG-01 t/m MSG-06 (6 actief) | Afzender en verzendroute |
 | `references/msg-b-afmelden-bounces-en-klachten.md` | MSG-07 t/m MSG-15, MSG-49 (8 actief) | Afmelden, bounces en klachten |
-| `references/msg-c-inhoud-van-uitgaande-berichten.md` | MSG-16 t/m MSG-21 (6 actief) | Inhoud van uitgaande berichten |
+| `references/msg-c-inhoud-van-uitgaande-berichten.md` | MSG-16 t/m MSG-21, MSG-50 (7 actief) | Inhoud van uitgaande berichten |
 | `references/msg-d-mail-ontvangen-ontleden-en-tonen.md` | MSG-22 t/m MSG-34 (13 actief) | Mail ontvangen, ontleden en tonen |
 | `references/msg-e-whatsapp-business.md` | MSG-35 t/m MSG-38 (4 actief) | WhatsApp Business |
 | `references/msg-f-discord-en-slack.md` | MSG-39 t/m MSG-45 (7 actief) | Discord en Slack |

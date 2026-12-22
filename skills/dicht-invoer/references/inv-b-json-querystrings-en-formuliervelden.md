@@ -48,7 +48,7 @@ middel · richtlijn · wp-plugin | wp-thema | klantproject · tegenlezer: bevest
 
 ### INV-15 Geef elk content-type dat een route aanneemt een eigen schema
 hoog · hard · api | app | mcp · tegenlezer: bevestigd (04-10-2026)
-- Regel: Zorg dat bij een route met `schema.body.content` elk content-type dat een parser kan opleveren ook als sleutel in die `content`-kaart staat, registreer geen parser met een regex of een vangnet zonder dat, en houd Fastify op 5.12.5 of hoger.
-- Bewijs: `npm ls fastify` toont 5.12.5 of hoger; `grep -rn "addContentTypeParser" src` toont alleen exacte tekstwaarden, of bij elke regex een bijbehorende sleutel in elk `content`-schema; test per schrijfroute: de ongeldige body met `Content-Type: application/json\t`, ` application/json` en `text/plain` geeft 400 of 415. Afgevinkt met de drie uitvoeren. Zie API-05 en WEB-31.
+- Regel: Zorg dat bij een route met `schema.body.content` elk content-type dat een parser kan opleveren ook als sleutel in die `content`-kaart staat, registreer geen parser met een regex of een vangnet zonder dat, en houd Fastify op 5.12.8 of hoger.
+- Bewijs: `npm ls fastify` toont 5.12.8 of hoger; `grep -rn "addContentTypeParser" src` toont alleen exacte tekstwaarden, of bij elke regex een bijbehorende sleutel in elk `content`-schema; test per schrijfroute: de ongeldige body met `Content-Type: application/json\t`, ` application/json` en `text/plain` geeft 400 of 415. Afgevinkt met de drie uitvoeren. Zie API-05 en WEB-31.
 - Norm: ASVS 5.0.0 V2.2.1 (L1), V15.2.1 (L1).
 - Zie ook: API-05, WEB-31

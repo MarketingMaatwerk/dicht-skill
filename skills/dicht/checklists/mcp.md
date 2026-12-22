@@ -1,6 +1,6 @@
 # Checklist mcp
 
-740 regels: 628 hard, 112 richtlijn. Gemaakt door `tools/bouw.py` uit het veld "Geldt voor"; niet met de hand wijzigen.
+743 regels: 630 hard, 113 richtlijn. Gemaakt door `tools/bouw.py` uit het veld "Geldt voor"; niet met de hand wijzigen.
 Elk punt: ID (ernst) titel, en wat telt als afgevinkt. Het volledige bewijs staat in de referentie van de sub-skill. Een punt dat in dit project niet speelt krijgt in het bewijsbestand `nvt` met een reden.
 
 ## Ontwerp: hard (65)
@@ -118,7 +118,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] ARCH-14 (middel) Herhaal op één laag. Afgevinkt met de grep en een korte toelichting per keten.
 - [ ] ARCH-66 (middel) Bepaal wat er gebeurt als loggen mislukt. Afgevinkt met het verslag van de proef.
 
-## Bouwen: hard (486)
+## Bouwen: hard (488)
 
 ### dicht-web
 - [ ] WEB-01 (kritiek) Codeer uitvoer per context, als laatste stap. Afgevinkt als beide groen zijn.
@@ -198,7 +198,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] API-02 (hoog) Weiger onbekende velden en bind nooit de hele body. `grep -rnE "\.set\((req|request)\.|\.values\((req|request)\." src` is leeg. Test: een PATCH met een extra veld `role` geeft 400 en wijzigt niets.
 - [ ] API-03 (hoog) Geef elk veld een grens. Lint- of reviewcontrole: geen `z.string()` zonder `.max()` of formaat, geen `z.array()` zonder `.max()`. Test per route met een te lange waarde verwacht 400.
 - [ ] API-04 (middel) Ken de Ajv-standaarden van Fastify en laat `allErrors` uit. `grep -rn "allErrors" src` is leeg of `false`.
-- [ ] API-05 (hoog) Accepteer alleen de content-types die je verwacht. `npm ls fastify` toont 5.12.5 of hoger (de ondergrens van INV-15: na CVE-2025-32442, gerepareerd in 5.3.2, volgden in 2026 nog vijf advisories over de body-validatie, de 
+- [ ] API-05 (hoog) Accepteer alleen de content-types die je verwacht. `npm ls fastify` toont 5.12.8 of hoger (de ondergrens van INV-15: na CVE-2025-32442, gerepareerd in 5.3.2, volgden meer advisories;
 - [ ] API-07 (middel) Decodeer één keer, vóór de validatie. `grep -rn "decodeURIComponent\|urldecode\|rawurldecode" src` toont alleen aanroepen vóór de schema-parse. Test met dubbel gecodeerde invoer.
 - [ ] API-09 (hoog) Geef alleen de velden terug die de client nodig heeft. Elke route heeft een response-schema of een mapper.
 - [ ] API-10 (hoog) Zet een eigen error handler; Fastify stuurt de foutmelding letterlijk door. `grep -rn "setErrorHandler" src` geeft een treffer. Test: een route die `throw new Error('geheim pad /srv/x')` doet, geeft een antwoord waar die tekst niet in staat.
@@ -234,7 +234,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] API-68 (hoog) Lint met type-informatie en laat de build erop falen. `eslint .
 - [ ] API-69 (middel) Geen `any`, geen cast en geen `!` op data van buiten. De lint van API-68 is groen zonder `eslint-disable` voor `no-explicit-any` of `no-unsafe-*`.
 - [ ] API-70 (hoog) Handel elke promise af. `no-floating-promises` en `no-misused-promises` staan aan (API-68). Achtergrondtaken hebben een eigen `try/catch` die logt en alarmeert.
-- [ ] API-72 (hoog) Draai op een ondersteunde Node-versie. `node -v` op de server en in het image toont 22.x (ondersteund tot 30-04-2027) of 24.x (tot 30-04-2028). `package.json` heeft `"engines": { "node": ">=22" }`.
+- [ ] API-72 (hoog) Draai op een ondersteunde Node-versie. `node -v` op de server en in het image toont een lijn die op de dag van de controle niet voorbij haar `end` in `schedule.json` is;
 - [ ] API-74 (hoog) Geen debugmodus, inspector of experimentele functies in productie. `systemctl cat <dienst>` en de `CMD` van het image tonen geen `--inspect` of `watch`.
 - [ ] BIZ-01 (hoog) Schrijf een teller of saldo als relatieve bewerking in SQL. `grep -rnE "\.set\(\{[^}]*(\+|-) *[0-9a-zA-Z_.]+" src` toont geen rekensom in JavaScript op een kolom die een teller of saldo is;
 - [ ] BIZ-02 (hoog) Bewaak een regel over meerdere rijen met één slot op de ouder, niet met een slot op de rijen zelf. Per regel over meerdere rijen staat in de projectdocumentatie welk slot hem bewaakt.
@@ -430,12 +430,12 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] AI-24 (kritiek) Een mens keurt elke onomkeerbare of naar buiten zichtbare actie goed, op de exacte inhoud. Afgevinkt met de lijst en beide testuitvoeren.
 - [ ] AI-25 (kritiek) De goedkeuring wordt buiten het model afgedwongen en faalt gesloten. [bron niet gelezen: AGENTIC] Afgevinkt met de testuitvoer.
 - [ ] AI-28 (kritiek) Geheimen blijven in code en komen nooit in de context van het model. Afgevinkt met grep en testuitvoer.
-- [ ] AI-31 (hoog) Begrens elke agentrun in stappen, tijd en kosten. Afgevinkt met de testuitvoer en de waarden.
+- [ ] AI-31 (hoog) Begrens elke agentrun in stappen, tijd en kosten. Afgevinkt met de testuitvoer, de waarden en de logregels.
 - [ ] AI-32 (kritiek) Elke MCP-server die niet uitsluitend lokaal via stdio draait, eist authenticatie op elke aanvraag. Afgevinkt met beide uitvoeren.
 - [ ] AI-33 (kritiek) Accepteer alleen tokens die voor deze server zijn uitgegeven. Afgevinkt met de testuitvoer.
 - [ ] AI-34 (kritiek) Geef het token van de client nooit door aan een achterliggende API. Afgevinkt met de grep en de aanwijzing in de code.
 - [ ] AI-35 (hoog) Tokens staan in de Authorization-header, nooit in de URL. Afgevinkt met de curl-uitvoer en de grep.
-- [ ] AI-36 (hoog) Bouw je OAuth voor MCP, volg dan het profiel van de specificatie volledig. Afgevinkt met de drie uitvoeren.
+- [ ] AI-36 (hoog) Bouw je OAuth voor MCP, volg dan het profiel van de specificatie volledig. Afgevinkt met de vijf uitvoeren.
 - [ ] AI-37 (hoog) Statische MCP-tokens: als hash opgeslagen, per tenant, met scope, vervaldatum en intrekking. (1) In de database staat alleen de hash (`\d api_tokens` toont geen kolom met het token zelf).
 - [ ] AI-38 (hoog) Valideer de Origin-header op elk HTTP-eindpunt van een MCP-server. Afgevinkt met beide uitvoeren.
 - [ ] AI-39 (hoog) Een lokale MCP-server gebruikt stdio, of luistert alleen op 127.0.0.1 met authenticatie. Afgevinkt met de drie uitvoeren.
@@ -465,6 +465,8 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] AI-69 (hoog) Leg bij elk fragment in de kennisbank de herkomst vast en houd vertrouwensniveaus gescheiden. [bron niet gelezen: AGENTIC] Afgevinkt met de drie uitvoeren.
 - [ ] AI-71 (kritiek) Geen gedeelde context, cache of geheugen tussen tenants of gebruikers. Afgevinkt met grep en testuitvoer.
 - [ ] AI-72 (hoog) Bijzondere en zorggegevens gaan niet naar een model zonder vastgelegd besluit. [bron niet gelezen: NEN] Afgevinkt met de tabel en de testuitvoer.
+- [ ] AI-87 (middel) Log elke RAG-aanroep zo dat je retrieval en antwoord apart kunt beoordelen. Afgevinkt met de logregel, de opslag en het evalrapport.
+- [ ] AI-88 (hoog) Een antwoord uit de kennisbank citeert zijn fragment, en code controleert het citaat. Afgevinkt met het schema en de testuitvoer.
 - [ ] AI-73 (hoog) Zet een hard uitgavenplafond dat stopt, niet alleen waarschuwt. Afgevinkt met beide.
 - [ ] AI-74 (hoog) Begrens per gebruiker de invoer, de uitvoer en het aantal aanroepen. Afgevinkt met de testuitvoer.
 - [ ] AI-75 (kritiek) Een modelproxy of inferentie-eindpunt is nooit zonder authenticatie bereikbaar. Afgevinkt met de drie uitvoeren.
@@ -541,7 +543,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] SCR-26 (hoog) Geef elke HTTP-aanroep in Python een time-out en laat de certificaatcontrole aan. Afgevinkt met de uitvoer.
 - [ ] SCR-27 (kritiek) Laad nooit pickle, shelve of marshal uit een bron die een ander kan schrijven. Afgevinkt met de uitvoer.
 - [ ] SCR-28 (kritiek) Lees YAML met `yaml.safe_load`. Afgevinkt met de drie uitvoeren.
-- [ ] SCR-29 (hoog) Pak een archief alleen uit met een filter en een grens. Afgevinkt met de drie uitvoeren.
+- [ ] SCR-29 (hoog) Pak een archief alleen uit met een filter en een grens. Afgevinkt met de vier uitvoeren.
 - [ ] SCR-30 (kritiek) Geef waarden aan SQL door als parameter, nooit met een f-string. Afgevinkt met de uitvoer.
 - [ ] SCR-31 (middel) Maak tijdelijke bestanden in Python met het tempfile-pakket. Afgevinkt met de uitvoer.
 - [ ] SCR-32 (hoog) Draai elk Python-script in een eigen virtuele omgeving met vastgezette afhankelijkheden en hashes. Afgevinkt met de drie uitvoeren.
@@ -577,7 +579,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] INV-23 (hoog) Draai DOMPurify op de server alleen met een actuele jsdom. Afgevinkt met de uitvoer.
 - [ ] INV-24 (hoog) Reken niet op de Markdown-renderer voor veiligheid. Afgevinkt met grep en test.
 - [ ] INV-28 (hoog) Laat de grenzen van sharp staan en zet een tijdslimiet. Afgevinkt met grep, versie en test.
-- [ ] INV-32 (hoog) Zet SVG van anderen niet op de server om naar een rasterbeeld zonder afscherming. Afgevinkt met de testuitvoer, of met de vaststelling dat SVG-invoer wordt geweigerd.
+- [ ] INV-32 (hoog) Zet SVG van anderen niet op de server om naar een rasterbeeld zonder afscherming. Afgevinkt met de testuitvoer en de versie, of met de vaststelling dat SVG-invoer wordt geweigerd.
 - [ ] INV-33 (hoog) Behandel magic bytes als een hint en parse het bestand volledig. Afgevinkt met de testuitvoer.
 - [ ] INV-35 (kritiek) Behandel HTML voor een PDF als code die in een browser op de server draait. Afgevinkt met test en grep.
 - [ ] INV-36 (hoog) Start Chrome nooit met --no-sandbox. Afgevinkt met de drie uitvoeren.
@@ -601,7 +603,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] INV-63 (laag) Ontdoe zoektekst van LIKE-jokertekens. Afgevinkt met grep en test.
 - [ ] INV-64 (hoog) Accepteer e-mailadressen alleen in de eenvoudige vorm en beslis niets op het domein van een onbevestigd adres. Afgevinkt met test en grep.
 - [ ] INV-65 (hoog) Zet bij multipart elke limiet zelf, lees elke stream uit en weiger een afgekapt bestand. Afgevinkt met versie, grep en tests.
-- [ ] INV-66 (hoog) Geef busboy alle limieten mee, want de standaard is onbegrensd. Afgevinkt met grep en test.
+- [ ] INV-66 (hoog) Geef busboy alle limieten mee, want de meeste standaarden zijn onbegrensd. Afgevinkt met grep en test.
 - [ ] INV-68 (middel) Maak tijdelijke bestanden in een eigen, verse map met een onvoorspelbare naam. Afgevinkt met de vier uitvoeren.
 
 ### dicht-berichten
@@ -631,7 +633,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] MSG-44 (middel) Antwoord Slack binnen drie seconden en ontdubbel op event_id. Afgevinkt met de testuitvoer.
 - [ ] MSG-48 (middel) Zet geen gevoelige inhoud in een melding. Afgevinkt met de voorbeelden.
 
-## Bouwen: richtlijnen (82)
+## Bouwen: richtlijnen (83)
 
 ### dicht-api
 - [ ] AUTH-11 (middel) Voorkom dat een aanvaller accounts kan blokkeren. [alleen: met login] Afgevinkt als de test groen is.
@@ -701,7 +703,8 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] AI-50 (laag) Vul tool-annotaties eerlijk in en bouw er geen beveiliging op. Afgevinkt met de tabel.
 - [ ] AI-51 (middel) Minimale scopes, stapsgewijs verhoogd, zonder jokers. Afgevinkt met de curl-uitvoer.
 - [ ] AI-54 (middel) Blijf op een ondersteunde protocolrevisie en bouw geen afgeraden onderdelen. Afgevinkt met de drie uitvoeren.
-- [ ] AI-58 (hoog) Lees de toolbeschrijvingen en merk het op als ze veranderen. [bron niet gelezen: AGENTIC] Afgevinkt met het opgeslagen bestand en de hash.
+- [ ] AI-58 (hoog) Lees de toolbeschrijvingen en merk het op als ze veranderen. [bron niet gelezen: AGENTIC] Afgevinkt met het opgeslagen bestand, de hash en de testuitvoer.
+- [ ] AI-89 (laag) Kies hybride zoeken, herranken en metadatafilters op een meting. Afgevinkt met de vergelijking en het besluit.
 
 ### dicht-privacy
 - [ ] PRIV-75 (middel) Maak bij elke release een SBOM en bewaar de risicobeoordeling. Afgevinkt met beide.

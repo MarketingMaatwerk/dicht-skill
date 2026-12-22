@@ -1,6 +1,6 @@
 # Checklist wp-plugin
 
-481 regels: 434 hard, 47 richtlijn. Gemaakt door `tools/bouw.py` uit het veld "Geldt voor"; niet met de hand wijzigen.
+482 regels: 435 hard, 47 richtlijn. Gemaakt door `tools/bouw.py` uit het veld "Geldt voor"; niet met de hand wijzigen.
 Elk punt: ID (ernst) titel, en wat telt als afgevinkt. Het volledige bewijs staat in de referentie van de sub-skill. Een punt dat in dit project niet speelt krijgt in het bewijsbestand `nvt` met een reden.
 
 ## Ontwerp: hard (49)
@@ -93,7 +93,7 @@ Elk punt: ID (ernst) titel, en wat telt als afgevinkt. Het volledige bewijs staa
 ### dicht-architectuur
 - [ ] ARCH-82 (middel) Schrijf voor elke stroom met geld of limieten de misbruikgevallen op. Afgevinkt als elke stroom met geld een lijst heeft.
 
-## Bouwen: hard (346)
+## Bouwen: hard (347)
 
 ### dicht-web
 - [ ] WEB-01 (kritiek) Codeer uitvoer per context, als laatste stap. Afgevinkt als beide groen zijn.
@@ -278,7 +278,7 @@ Elk punt: ID (ernst) titel, en wat telt als afgevinkt. Het volledige bewijs staa
 - [ ] GIT-75 (hoog) Onderbouw elke nieuwe afhankelijkheid kort. Afgevinkt met de commit.
 - [ ] GIT-78 (hoog) Controleer de naam van een pakket voordat je het installeert. Afgevinkt met die uitvoer.
 - [ ] GIT-81 (hoog) Composer: lockfile committen, installeren zonder dev en zonder verrassingen. Afgevinkt met de drie.
-- [ ] GIT-82 (hoog) Houd Composer zelf bij en laat de ingebouwde blokkades aan. Afgevinkt met de drie.
+- [ ] GIT-82 (hoog) Houd Composer zelf bij en laat de ingebouwde blokkades aan. Afgevinkt met de vier.
 - [ ] GIT-83 (middel) Sta alleen benoemde Composer-plugins toe. Afgevinkt met de uitvoer.
 - [ ] GIT-84 (hoog) Beoordeel een WordPress-plugin of thema van een ander vóór installatie. Afgevinkt met die notitie.
 - [ ] GIT-89 (middel) Behandel meegeleverde bibliotheken in een plugin of thema als afhankelijkheden. Afgevinkt met de drie.
@@ -404,7 +404,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] SCR-26 (hoog) Geef elke HTTP-aanroep in Python een time-out en laat de certificaatcontrole aan. Afgevinkt met de uitvoer.
 - [ ] SCR-27 (kritiek) Laad nooit pickle, shelve of marshal uit een bron die een ander kan schrijven. Afgevinkt met de uitvoer.
 - [ ] SCR-28 (kritiek) Lees YAML met `yaml.safe_load`. Afgevinkt met de drie uitvoeren.
-- [ ] SCR-29 (hoog) Pak een archief alleen uit met een filter en een grens. Afgevinkt met de drie uitvoeren.
+- [ ] SCR-29 (hoog) Pak een archief alleen uit met een filter en een grens. Afgevinkt met de vier uitvoeren.
 - [ ] SCR-31 (middel) Maak tijdelijke bestanden in Python met het tempfile-pakket. Afgevinkt met de uitvoer.
 - [ ] SCR-32 (hoog) Draai elk Python-script in een eigen virtuele omgeving met vastgezette afhankelijkheden en hashes. Afgevinkt met de drie uitvoeren.
 - [ ] SCR-33 (hoog) Draai scripts op een Python-versie die nog beveiligingsupdates krijgt. Afgevinkt met de uitvoer en de notitie.
@@ -417,7 +417,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] INV-02 (hoog) Leg in PHP een entiteit-lader vast die niets laadt, en reken niet op de globale stand. Afgevinkt met de drie uitvoeren.
 - [ ] INV-04 (hoog) Behandel elk formaat met XML erin als XML. Afgevinkt met de lijst en de testuitvoer.
 - [ ] INV-05 (hoog) Voer geen XSLT van gebruikers uit en geef een stylesheet geen PHP-functies. Afgevinkt met de grep.
-- [ ] INV-06 (hoog) Bouw XML met een serializer, nooit met tekst aan elkaar. Afgevinkt met grep en test.
+- [ ] INV-06 (hoog) Bouw XML met een serializer, nooit met tekst aan elkaar. Afgevinkt met grep, test en versie.
 - [ ] INV-07 (middel) Zet geen invoer in een XPath-expressie. Afgevinkt met de grep.
 - [ ] INV-10 (middel) Begrens de diepte van geneste invoer vóór eigen recursie. Afgevinkt met de test.
 - [ ] INV-11 (middel) Laat json_decode in PHP een uitzondering gooien. Afgevinkt met grep en test.
@@ -429,7 +429,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] INV-29 (middel) Controleer in PHP de afmetingen vóór het decoderen en gebruik getimagesize niet als bewijs. Afgevinkt met grep en test.
 - [ ] INV-30 (middel) Bewaar geen locatiegegevens in foto's die anderen kunnen zien. Afgevinkt met grep en de exiftool-uitvoer.
 - [ ] INV-31 (hoog) Toon SVG van anderen alleen via een img-element. Afgevinkt met grep en curl.
-- [ ] INV-32 (hoog) Zet SVG van anderen niet op de server om naar een rasterbeeld zonder afscherming. Afgevinkt met de testuitvoer, of met de vaststelling dat SVG-invoer wordt geweigerd.
+- [ ] INV-32 (hoog) Zet SVG van anderen niet op de server om naar een rasterbeeld zonder afscherming. Afgevinkt met de testuitvoer en de versie, of met de vaststelling dat SVG-invoer wordt geweigerd.
 - [ ] INV-33 (hoog) Behandel magic bytes als een hint en parse het bestand volledig. Afgevinkt met de testuitvoer.
 - [ ] INV-34 (hoog) Geef PHP-bestandsfuncties nooit een pad met een schema uit invoer. Afgevinkt met grep en test.
 - [ ] INV-35 (kritiek) Behandel HTML voor een PDF als code die in een browser op de server draait. Afgevinkt met test en grep.
@@ -461,6 +461,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] MSG-17 (hoog) Codeer elke variabele in een HTML-mailsjabloon. Afgevinkt met de testuitvoer.
 - [ ] MSG-18 (hoog) Beslis op het adres dat de parser teruggeeft, met één parser voor de hele keten. Afgevinkt met de testuitvoer.
 - [ ] MSG-19 (middel) Laat links in mail alleen naar het eigen domein wijzen, zonder open doorstuurder. Afgevinkt met grep en de uitvoer.
+- [ ] MSG-50 (middel) Laat een nieuwe of gewijzigde mailopmaak in Rspamd niet hoger scoren dan de vorige versie. [eigen bron] Afgevinkt met de twee koppen en de map.
 - [ ] MSG-31 (hoog) Antwoord nooit automatisch op een automatisch bericht. Afgevinkt met de testuitvoer.
 - [ ] MSG-32 (middel) Markeer elk automatisch verstuurd bericht. Afgevinkt met de koppen per stroom.
 - [ ] MSG-41 (hoog) Behandel een webhookadres en een bot-token als geheim. Afgevinkt met de uitvoer en het overzicht.
@@ -497,7 +498,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] WP-80 (middel) Gebruik multisite alleen voor sites van één eigenaar en beperk de superbeheerder. Afgevinkt met de uitvoer.
 
 ### dicht-ai-mcp
-- [ ] AI-58 (hoog) Lees de toolbeschrijvingen en merk het op als ze veranderen. [bron niet gelezen: AGENTIC] Afgevinkt met het opgeslagen bestand en de hash.
+- [ ] AI-58 (hoog) Lees de toolbeschrijvingen en merk het op als ze veranderen. [bron niet gelezen: AGENTIC] Afgevinkt met het opgeslagen bestand, de hash en de testuitvoer.
 
 ### dicht-privacy
 - [ ] PRIV-75 (middel) Maak bij elke release een SBOM en bewaar de risicobeoordeling. Afgevinkt met beide.

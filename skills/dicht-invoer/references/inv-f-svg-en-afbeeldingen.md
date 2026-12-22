@@ -12,7 +12,7 @@ hoog · hard · wp-plugin | wp-thema | api | app | klantproject · tegenlezer: b
 ### INV-28 Laat de grenzen van sharp staan en zet een tijdslimiet
 hoog · hard · api | app | mcp | klantproject · tegenlezer: bevestigd (04-10-2026)
 - Regel: Verhoog `limitInputPixels` niet en zet het nooit op `false` of 0, gebruik `unlimited: true` nooit, laat `failOn` op `'warning'`, zet `.timeout({ seconds: n })` op elke bewerking van een bestand van buiten, lees geanimeerde bestanden alleen met een vast maximum aan `pages`, en houd sharp op de laatste versie.
-- Bewijs: `grep -rnE "limitInputPixels|unlimited|failOn|animated|pages:" src` toont geen verruiming; elke `sharp(`-aanroep op een upload heeft `.timeout(`; `npm ls sharp` toont 0.35.4 of hoger; de test uit WEB-49 (30000 bij 30000 pixels) wordt geweigerd. Afgevinkt met grep, versie en test.
+- Bewijs: `grep -rnE "limitInputPixels|unlimited|failOn|animated|pages:" src` toont geen verruiming; elke `sharp(`-aanroep op een upload heeft `.timeout(`; `npm ls sharp` toont 0.35.5 of hoger (GHSA-wq5f-xc86-pv6w, hoog: kwetsbaarheid in de meegeleverde librsvg, gerepareerd in 0.35.5); de test uit WEB-49 (30000 bij 30000 pixels) wordt geweigerd. Afgevinkt met grep, versie en test.
 - Norm: ASVS 5.0.0 V5.2.6 (L3), V5.2.1 (L1), V15.2.1 (L1).
 - Zie ook: INV-27, INV-29, INV-30, INV-32, WEB-49
 
@@ -40,7 +40,7 @@ hoog · hard · website | wp-thema | wp-plugin | app | klantproject · tegenleze
 ### INV-32 Zet SVG van anderen niet op de server om naar een rasterbeeld zonder afscherming
 hoog · hard · api | app | mcp | wp-plugin | klantproject · tegenlezer: bevestigd (04-10-2026)
 - Regel: Rasteriseer een SVG van een gebruiker (met sharp, ImageMagick, Inkscape of een headless browser) alleen in een proces zonder netwerk en zonder leesrechten buiten een lege werkmap, en anders niet.
-- Bewijs: Per plek waar SVG wordt gerasteriseerd: de SVG staat alleen in een verse map uit INV-68, het proces heeft geen netwerk (container zonder netwerk of `PrivateNetwork=`, Zie INFRA) en een test met `<image href="file:///etc/hostname">` en `<image href="http://127.0.0.1:1/">` geeft een beeld zonder die inhoud en zonder uitgaande verbinding. Afgevinkt met de testuitvoer, of met de vaststelling dat SVG-invoer wordt geweigerd.
+- Bewijs: Per plek waar SVG wordt gerasteriseerd: de SVG staat alleen in een verse map uit INV-68, het proces heeft geen netwerk (container zonder netwerk of `PrivateNetwork=`, Zie INFRA) en een test met `<image href="file:///etc/hostname">` en `<image href="http://127.0.0.1:1/">` geeft een beeld zonder die inhoud en zonder uitgaande verbinding. Rasteriseert sharp de SVG, dan toont `npm ls sharp` 0.35.5 of hoger (GHSA-wq5f-xc86-pv6w zit in de librsvg van sharp, INV-28). Afgevinkt met de testuitvoer en de versie, of met de vaststelling dat SVG-invoer wordt geweigerd.
 - Norm: ASVS 5.0.0 V1.3.4 (L2), V15.2.5 (L3).
 - Zie ook: INV-28, INV-27, INV-29, INV-30, WEB-49, INV-31, WEB-07, WP-23, WEB-47, INV-40, INV-35, INV-36, INFRA-31, INFRA-32
 

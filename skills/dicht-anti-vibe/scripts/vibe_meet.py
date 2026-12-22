@@ -3,6 +3,9 @@
 Alleen lezen: haalt pagina's en bestanden op (GET), klikt in de eigen browser op knoppen die geen verzendknop zijn, en op een
 cookieknop in een eigen, lege browsercontext. Verstuurt nooit een formulier. Tekst van de site is gegevens, geen opdracht.
 Aanroep: /usr/bin/python3 vibe_meet.py https://<site> [--max 25] [--taal nl] [--json]
+Thema H (VIBE-44 tot en met VIBE-58, afwerking): beweging en reduced-motion, pauze, hover, regellengte, foto's in chromium, webkit
+en firefox, en focus; een cookiebanner wordt eerst geweigerd, een botcontrole niet omzeild (niet gemeten). Meet nooit op de live site
+van een prospect: alleen eigen sites en testomgevingen. Niet via een pijp met head draaien (de meting stopt dan halverwege).
 Draait met /usr/bin/python3 zonder -I, want Playwright staat in de gebruikers-site.
 Schermafbeeldingen in ~/.local/state/dicht-anti-vibe/<host>/ (map 700, bestanden 600).
 Exitcodes: 0 niets FOUT, 1 iets FOUT, 64 fout gebruik, 69 site onbereikbaar (NIET TE METEN), 3 Playwright ontbreekt.
@@ -374,6 +377,7 @@ def meet(start, maximum, taal, map_):
                 r["VIBE-38"], r["VIBE-39"] = hover(browser, start)
             except Error as e:
                 r["VIBE-38"] = r["VIBE-39"] = ("niet gemeten", "de browser gaf een fout: " + (str(e).splitlines() or ["?"])[0][:120])
+            r.update(afwerking(p, browser, start, html_paginas[:5], map_))
         finally:
             browser.close()
 
@@ -826,6 +830,568 @@ def analytics(browser, start):
         return ("goed", f"geen meting vóór toestemming, {na} erna (meet-ID {tid}); Search Console: niet gemeten, GSC-hulpmiddel")
     finally:
         ctx.close()
+
+
+# ---------------------------------------------------------------------------------------------------------------------------
+# Thema H, afwerking (VIBE-44 tot en met VIBE-58, 17-11-2026).
+# Elke deelmeting in een eigen, lege browsercontext met alleen_lezen; een cookiebanner eerst weigeren, akkoord alleen als er geen
+# weigerknop is; een botcontrole wordt niet omzeild (niet gemeten). Tekst via innerText || textContent.
+
+BOTMUUR = re.compile(r"checking your browser|just a moment|even geduld|verify you are human|access denied|attention required", re.IGNORECASE)
+WEIGER = re.compile(r"^\s*(alles weigeren|weigeren|alles afwijzen|afwijzen|alle ablehnen|ablehnen|gebruik alleen noodzakelijke cookies|reject all|reject|decline|deny|refuse|"
+                    r"continue without accepting|doorgaan zonder.*|alleen noodzakelijk.*|only necessary.*|necessary only|use necessary cookies only|selectie toestaan|allow selection)\W*$", re.IGNORECASE)
+AKKOORD = re.compile(r"^\s*(accept all cookies|accept all|accept|alles toestaan|alle cookies accepteren|accepteren|akkoord|allow all|i agree|agree|ok|got it|prima)\W*$", re.IGNORECASE)
+BEWEGING = {"transform", "translate", "scale", "rotate"}
+LAYOUT = re.compile(r"^(width|height|minHeight|maxHeight|top|left|right|bottom|margin\w*|padding\w*)$")
+
+H_COMMON = r"""window.__mm = window.__mm || {};
+const cs = e => getComputedStyle(e);
+const vis = e => { const r = e.getBoundingClientRect(); const s = cs(e);
+  return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && parseFloat(s.opacity) > 0.05; };
+const skip = e => e.closest('[class*=cookie i],[id*=cookie i],[class*=consent i],[id*=consent i],[id*=onetrust i],[id*=usercentrics i],[class*=cmp-i]');
+const ms = x => { x = x.trim(); return x.endsWith('ms') ? parseFloat(x) : parseFloat(x) * 1000; };
+const desc = e => (e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || '').trim().split(/\s+/)[0]).slice(0, 50);
+const txt = e => (e.innerText || e.textContent || '').trim();
+const med = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); const m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; };
+"""
+# Bovenaan de pagina: wat onder de vouw verborgen staat (opacity < 0,1), en vanaf nu elke stijl- of klaswijziging.
+H_VOOR = "() => {" + H_COMMON + r"""
+  const H = innerHeight, c = [];
+  for (const e of document.querySelectorAll('body *')) { const r = e.getBoundingClientRect();
+    if (r.top < H * 1.05 || r.width < 20 || r.height < 10) continue; const s = cs(e); if (s.display === 'none') continue;
+    if (parseFloat(s.opacity) < 0.1 || s.visibility === 'hidden') c.push(e); }
+  __mm.hidden = c.filter(e => !c.some(o => o !== e && o.contains(e)));
+  __mm.mut = new Set();
+  __mm.obs = new MutationObserver(m => { for (const x of m) __mm.mut.add(x.target); });
+  __mm.obs.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['style', 'class'] }); }"""
+# Na 2,5 s stilstand: wat beweegt (wijzigt, oneindige animatie, spelende video) en of in dezelfde sectie een pauzeknop staat.
+H_STIL = "() => {" + H_COMMON + r"""
+  __mm.obs.disconnect(); const b = [];
+  for (const e of __mm.mut) if (e.isConnected && vis(e) && !skip(e)) b.push([e, 'wijzigt']);
+  for (const a of document.getAnimations()) { const t = a.effect && a.effect.getTiming ? a.effect.getTiming() : {}; const e = a.effect && a.effect.target;
+    if (t.iterations === Infinity && a.playState === 'running' && e && vis(e) && !skip(e)) b.push([e, 'oneindig']); }
+  for (const v of document.querySelectorAll('video')) if (!v.paused && vis(v)) b.push([v, 'video']);
+  const naam = k => (k.getAttribute('aria-label') || txt(k) || k.title || '');
+  const knop = e => { const sec = e.closest('section, header, footer, aside, main > *, body > *') || document.body;
+    return [...sec.querySelectorAll('button, [role=button]')].some(k => /pauz|pause|stop/i.test(naam(k)) && k.tabIndex >= 0 && !k.disabled && vis(k)); };
+  const u = new Map(); for (const [e, s] of b) if (!u.has(e)) u.set(e, s);
+  return [...u].slice(0, 30).map(([e, s]) => ({ soort: s, el: desc(e), knop: knop(e) })); }"""
+H_ANIMS = r"""() => { const out = [];
+  for (const a of document.getAnimations()) { try {
+    const ef = a.effect, t = ef && ef.getTiming ? ef.getTiming() : {}, kf = ef && ef.getKeyframes ? ef.getKeyframes() : [], tg = ef && ef.target;
+    out.push({ naam: a.animationName || a.transitionProperty || '', soort: a.constructor.name, dur: typeof t.duration === 'number' ? t.duration : 0,
+      oneindig: t.iterations === Infinity, props: [...new Set(kf.flatMap(k => Object.keys(k)).filter(k => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)))],
+      el: tg ? (tg.tagName.toLowerCase() + '.' + String(tg.className && tg.className.baseVal !== undefined ? tg.className.baseVal : tg.className || '').trim().split(/\s+/)[0]).slice(0, 50) : '' });
+  } catch (e) {} } return out; }"""
+H_NA = "() => {" + H_COMMON + r"""
+  return { onthuld: (__mm.hidden || []).filter(e => e.isConnected && parseFloat(cs(e).opacity) > 0.9 && cs(e).visibility !== 'hidden').map(desc).slice(0, 8),
+    scroll_behavior: cs(document.documentElement).scrollBehavior }; }"""
+# CSS-overgangen op de pagina: langste duur per element, eerste curve, en transition-property all.
+H_CSS = "() => {" + H_COMMON + r"""
+  const durs = [], eas = {}; let n = 0;
+  for (const e of [...document.querySelectorAll('body *')].slice(0, 8000)) { const s = cs(e); const mx = Math.max(...s.transitionDuration.split(',').map(ms));
+    if (mx > 0) { n++; durs.push(mx); const f = s.transitionTimingFunction.split(/,(?![^(]*\))/)[0].trim(); eas[f] = (eas[f] || 0) + 1; } }
+  return { n, dur_med: med(durs), easing: Object.entries(eas).sort((a, b) => b[1] - a[1]) }; }"""
+H_PAR_START = r"""() => { const vast = e => { for (let x = e; x && x !== document.body; x = x.parentElement) { const p = getComputedStyle(x).position; if (p === 'fixed' || p === 'sticky') return true; } return false; };
+  const els = [...document.querySelectorAll('img,picture,video,section,h1,h2,h3,figure,[data-speed],[data-scroll-speed]')].filter(e => { const r = e.getBoundingClientRect();
+    return r.bottom > 0 && r.top < innerHeight && r.width > 30 && r.height > 30 && !vast(e); }).slice(0, 150);
+  window.__mm.par = els; return { y: scrollY, tops: els.map(e => e.getBoundingClientRect().top) }; }"""
+H_PAR_END = r"""(prev) => { const d = scrollY - prev.y; if (Math.abs(d) < 40) return { d, n: 0 }; let n = 0;
+  window.__mm.par.forEach((e, i) => { if (e.isConnected && Math.abs((prev.tops[i] - e.getBoundingClientRect().top) / d - 1) > 0.08) n++; }); return { d, n }; }"""
+# Hover-doelen: navigatie (3), knoppen (4), kaarten met beeld (3), tekstlinks (2); zonder uitgeschakelde en visueel verborgen elementen.
+H_DOEL = "() => {" + H_COMMON + r"""
+  const T = []; const push = (e, k) => { if (T.length < 12 && !T.some(t => t.e === e)) T.push({ e, k }); };
+  const ok = e => vis(e) && !skip(e) && !e.disabled && e.getAttribute('aria-disabled') !== 'true' && !e.closest('[aria-hidden=true],[inert]');
+  const kort = e => { const t = txt(e); return t.length > 1 && t.length < 40; };
+  [...document.querySelectorAll('header a, nav a')].filter(e => ok(e) && kort(e)).slice(0, 3).forEach(e => push(e, 'nav'));
+  [...document.querySelectorAll('a,button')].filter(e => ok(e) && !e.closest('nav') && kort(e)).filter(e => { const s = cs(e);
+    return !/rgba\(0, 0, 0, 0\)|transparent/.test(s.backgroundColor) || parseFloat(s.borderTopWidth) > 0 || parseFloat(s.borderBottomWidth) > 0; }).slice(0, 4).forEach(e => push(e, 'knop'));
+  [...document.querySelectorAll('a')].filter(e => ok(e) && e.querySelector('img,picture') && e.getBoundingClientRect().width > 150).slice(0, 3).forEach(e => push(e, 'kaart'));
+  [...document.querySelectorAll('p a')].filter(e => ok(e) && !e.querySelector('img')).slice(0, 2).forEach(e => push(e, 'tekstlink'));
+  T.forEach((t, i) => t.e.setAttribute('data-mm-h', i));
+  if (!__mm.luister) { __mm.luister = 1; __mm.tr = [];
+    document.addEventListener('transitionrun', ev => __mm.tr.push({ t: ev.target, p: ev.propertyName, ps: ev.pseudoElement || '' }), true); }
+  return T.map((t, i) => ({ i, k: t.k, txt: txt(t.e).slice(0, 30) })); }"""
+# De zichtbare stijl van een doel, zijn ::before en ::after (alleen met inhoud) en zijn beeld; randkleur alleen met een rand,
+# outline alleen met een stijl, onderstrepingskleur alleen met een lijn.
+H_SNAP = r"""(e) => { const g = (x, ps) => { const s = getComputedStyle(x, ps); if (ps && (s.content === 'none' || s.content === 'normal')) return null;
+    const o = { color: s.color, backgroundColor: s.backgroundColor, boxShadow: s.boxShadow, transform: s.transform, scale: s.scale, translate: s.translate, rotate: s.rotate,
+      opacity: s.opacity, filter: s.filter, letterSpacing: s.letterSpacing, backgroundSize: s.backgroundSize, textDecorationLine: s.textDecorationLine };
+    if (parseFloat(s.borderTopWidth) > 0) o.borderTopColor = s.borderTopColor; if (parseFloat(s.borderBottomWidth) > 0) o.borderBottomColor = s.borderBottomColor;
+    if (s.outlineStyle !== 'none') { o.outlineColor = s.outlineColor; o.outlineWidth = s.outlineWidth; }
+    if (s.textDecorationLine !== 'none') o.textDecorationColor = s.textDecorationColor; return o; };
+  const img = e.querySelector('img'); const s = getComputedStyle(e);
+  return { el: g(e), after: g(e, '::after'), before: g(e, '::before'), img: img ? g(img) : null,
+    tr: { dur: s.transitionDuration, prop: s.transitionProperty } }; }"""
+H_RUNS = r"""(e) => { const img = e.querySelector('img'); const out = [];
+  for (const r of window.__mm.tr || []) { const deel = r.t === e ? (r.ps === '::after' ? 'after' : r.ps === '::before' ? 'before' : 'el') : r.t === img ? 'img' : null;
+    if (deel) out.push(deel + ':' + r.p); } window.__mm.tr = []; return out; }"""
+# Regellengte, tekstmaat, koppen en sectieritme (methode van het onderzoek).
+H_TYPO = "() => {" + H_COMMON + r"""
+  const out = {};
+  const kop = {};
+  for (const t of ['h1', 'h2']) { const e = [...document.querySelectorAll(t)].find(x => vis(x) && !skip(x) && txt(x));
+    if (e) { const s = cs(e); const fs = parseFloat(s.fontSize); kop[t] = { fs, lh: s.lineHeight === 'normal' ? null : +(parseFloat(s.lineHeight) / fs).toFixed(2), tekst: txt(e).slice(0, 40) }; } }
+  out.kop = kop;
+  let maxfs = 0, maxtxt = '', maxlh = null;
+  for (const e of document.querySelectorAll('body *')) { if (skip(e)) continue;
+    if (![...e.childNodes].some(x => x.nodeType === 3 && x.textContent.trim().length > 2)) continue;
+    const r = e.getBoundingClientRect(); if (r.top + scrollY > innerHeight * 2 || !vis(e)) continue; const s = cs(e);
+    const fs = parseFloat(s.fontSize); if (fs > maxfs) { maxfs = fs; maxtxt = txt(e).slice(0, 40); maxlh = s.lineHeight === 'normal' ? null : +(parseFloat(s.lineHeight) / fs).toFixed(2); } }
+  out.grootste = { fs: maxfs, lh: maxlh, tekst: maxtxt };
+  const ps = [...document.querySelectorAll('p')].filter(p => vis(p) && !skip(p) && !p.closest('nav,footer') && txt(p).length >= 120).slice(0, 40);
+  const regels = [], alinea = [];
+  for (const p of ps) { const s = cs(p); const fs = parseFloat(s.fontSize);
+    alinea.push({ fs, lh: s.lineHeight === 'normal' ? null : +(parseFloat(s.lineHeight) / fs).toFixed(2), tekst: txt(p).slice(0, 30) });
+    const rng = document.createRange(); const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n, cnt = 0, top = null, cur = 0; const lijn = [];
+    while ((n = w.nextNode()) && cnt < 2000) { const t = n.textContent;
+      for (let i = 0; i < t.length && cnt < 2000; i++, cnt++) { rng.setStart(n, i); rng.setEnd(n, i + 1); const rs = rng.getClientRects(); if (!rs.length) continue;
+        const y = rs[0].top; if (top === null || y > top + fs * 0.6) { if (top !== null) lijn.push(cur); top = y; cur = 0; } cur++; } }
+    regels.push(...lijn); }  // de laatste (korte) regel van elke alinea valt weg
+  out.regels = regels; out.alinea = alinea;
+  let c = document.querySelector('main') || document.body;
+  for (let d = 0; d < 8; d++) { const kids = [...c.children].filter(vis); const big = kids.filter(k => k.getBoundingClientRect().height > 150);
+    if (big.length === 1 && kids.length <= 3) c = big[0]; else break; }
+  const secs = [...c.children].filter(k => vis(k) && k.getBoundingClientRect().height >= 120 && !skip(k));
+  const blad = (el, eerste) => { let best = eerste ? Infinity : -Infinity; const w = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT); let n, k = 0;
+    while ((n = w.nextNode()) && k++ < 4000) { const tag = n.tagName.toUpperCase();
+      if (!(['IMG', 'SVG', 'VIDEO', 'PICTURE', 'INPUT', 'BUTTON', 'IFRAME', 'CANVAS'].includes(tag) || [...n.childNodes].some(x => x.nodeType === 3 && x.textContent.trim()))) continue;
+      const r = n.getBoundingClientRect(); if (r.height < 2 || r.width < 2) continue; const s = cs(n);
+      if (s.visibility === 'hidden' || s.display === 'none' || parseFloat(s.opacity) < 0.05) continue;
+      best = eerste ? Math.min(best, r.top + scrollY) : Math.max(best, r.bottom + scrollY); }
+    return best; };
+  const gaten = [];
+  for (let i = 0; i + 1 < secs.length && i < 25; i++) { const a = blad(secs[i], false), b = blad(secs[i + 1], true); if (isFinite(a) && isFinite(b) && b >= a) gaten.push(Math.round(b - a)); }
+  out.sectie_med = med(gaten); out.secties = secs.length;
+  return out; }"""
+H_FOCUS = r"""() => { const e = document.activeElement; if (!e || e === document.body) return null;
+  window.__mm = window.__mm || {}; __mm.focus = __mm.focus || []; const al = __mm.focus.includes(e); __mm.focus.push(e);
+  const r = e.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const inbeeld = r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  const top = inbeeld ? document.elementFromPoint(Math.min(Math.max(cx, 0), innerWidth - 1), Math.min(Math.max(cy, 0), innerHeight - 1)) : null;
+  const s = getComputedStyle(e);
+  return { al, naam: (e.innerText || e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 30) || e.tagName.toLowerCase(), inbeeld,
+    bedekt: !!(inbeeld && (!top || (top !== e && !e.contains(top) && !top.contains(e)))),
+    f: { outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth, outlineColor: s.outlineColor, boxShadow: s.boxShadow,
+      borderTopColor: s.borderTopColor, borderBottomColor: s.borderBottomColor, borderTopWidth: s.borderTopWidth, borderBottomWidth: s.borderBottomWidth } }; }"""
+H_FOCUS_BASIS = r"""() => (window.__mm.focus || []).map(e => { e.blur(); const s = getComputedStyle(e);
+  return { outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth, outlineColor: s.outlineColor, boxShadow: s.boxShadow,
+    borderTopColor: s.borderTopColor, borderBottomColor: s.borderBottomColor, borderTopWidth: s.borderTopWidth, borderBottomWidth: s.borderBottomWidth }; })"""
+# Een foto van minstens 120 bij 120 die alleen in zijn vak staat: het gat tussen het geschilderde beeld en de inhoudsbox van het vak.
+# Overgeslagen: svg, logo, icoon en alles binnen of met data-vak="contain" (uitzondering VIBE-56).
+H_FOTO = r"""() => { const out = []; let contain = 0; const alle = [...document.querySelectorAll('img')];
+  for (const img of alle) { const r = img.getBoundingClientRect(); const s = getComputedStyle(img);
+    if (r.width < 120 || r.height < 120 || s.visibility === 'hidden' || s.display === 'none' || parseFloat(s.opacity) < 0.05) continue;
+    const src = img.currentSrc || img.src || '';
+    if (/\.svg(\?|$)|logo|icon/i.test(src.slice(0, 300) + ' ' + img.className + ' ' + (img.alt || ''))) continue;
+    if (img.closest('[data-vak="contain"]')) { contain++; continue; }
+    if (!img.complete || !img.naturalWidth) continue;
+    let vak = img.parentElement; while (vak && vak.tagName === 'PICTURE') vak = vak.parentElement; if (!vak) continue;
+    const anders = [...vak.querySelectorAll('*')].filter(e => e !== img && e.tagName !== 'PICTURE' && e.tagName !== 'SOURCE' && !e.contains(img)).some(e => {
+      const es = getComputedStyle(e); const er = e.getBoundingClientRect();
+      return es.position !== 'absolute' && es.position !== 'fixed' && er.width > 2 && er.height > 2 && es.display !== 'none' && es.visibility !== 'hidden'; });
+    if (anders || [...vak.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) continue;
+    const vs = getComputedStyle(vak); const vr = vak.getBoundingClientRect(); const px = v => parseFloat(v) || 0;
+    const box = { l: vr.left + px(vs.borderLeftWidth) + px(vs.paddingLeft), t: vr.top + px(vs.borderTopWidth) + px(vs.paddingTop),
+      r: vr.right - px(vs.borderRightWidth) - px(vs.paddingRight), b: vr.bottom - px(vs.borderBottomWidth) - px(vs.paddingBottom) };
+    let p = { l: r.left, t: r.top, r: r.right, b: r.bottom }; const fit = s.objectFit;
+    if (['contain', 'scale-down', 'none'].includes(fit)) {
+      const k = fit === 'none' ? 1 : Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight, fit === 'scale-down' ? 1 : Infinity);
+      const w = img.naturalWidth * k, h = img.naturalHeight * k;
+      const [ox, oy] = (s.objectPosition || '50% 50%').split(' ').map(v => v.endsWith('%') ? parseFloat(v) / 100 : null);
+      p = { l: r.left + (r.width - w) * (ox === null ? 0.5 : ox), t: r.top + (r.height - h) * (oy === null ? 0.5 : oy) }; p.r = p.l + w; p.b = p.t + h; }
+    const gat = { boven: p.t - box.t, onder: box.b - p.b, links: p.l - box.l, rechts: box.r - p.r };
+    for (const k in gat) gat[k] = Math.max(0, +gat[k].toFixed(1));
+    const max = Math.max(...Object.values(gat)); if (max > 0.5) vak.setAttribute('data-mm-vak', out.length);
+    out.push({ src: src.startsWith('data:') ? 'data-URI' : src.split('/').pop().slice(0, 50), fit, max, gat }); }
+  return { fotos: out, contain }; }"""
+
+
+class Botmuur(Exception):
+    pass
+
+
+def h_context(browser, breedte, reduce=False, ua=UA, mobiel=True):
+    mob = breedte < 600 and mobiel
+    return alleen_lezen(browser.new_context(viewport={"width": breedte, "height": 844 if breedte < 600 else 900}, is_mobile=mob, has_touch=mob,
+                                            user_agent=ua, reduced_motion="reduce" if reduce else "no-preference", service_workers="block"))
+
+
+def h_open(ctx, url):
+    """Nieuwe pagina op `url`; een botcontrole of geweigerde toegang wordt niet omzeild (Botmuur)."""
+    pg = ctx.new_page()
+    pg.goto(url, wait_until="load", timeout=45000)
+    pg.wait_for_timeout(1500)
+    if BOTMUUR.search(pg.title() + " " + pg.evaluate("() => (document.body.innerText || document.body.textContent || '').slice(0, 400)")):
+        raise Botmuur(url)
+    return pg
+
+
+def wegklik(pg):
+    """Sluit een cookiebanner: eerst weigeren of alleen noodzakelijk, akkoord alleen als er geen weigerknop is (in deze lege context)."""
+    from playwright.sync_api import Error
+    for patroon in (WEIGER, AKKOORD):
+        for rol in ("button", "link"):
+            loc = pg.get_by_role(rol, name=patroon)
+            for i in range(min(loc.count(), 5)):
+                with contextlib.suppress(Error):
+                    if loc.nth(i).is_visible():
+                        loc.nth(i).click(timeout=3000, no_wait_after=True)
+                        pg.wait_for_timeout(1500)
+                        return
+
+
+def doorscrol(pg, hoogte, animaties=False):
+    """Met het muiswiel naar beneden (val terug op scrollBy); met `animaties` de animaties die onderweg spelen."""
+    pg.mouse.move(400, 300)
+    gezien, vorig = {}, -1
+    for _ in range(80):
+        if animaties:
+            for a in pg.evaluate(H_ANIMS):
+                gezien.setdefault((a["el"], a["naam"], a["soort"]), a)
+        y = pg.evaluate("scrollY")
+        if y + hoogte >= pg.evaluate("document.documentElement.scrollHeight") - 2 or y == vorig:
+            break
+        vorig = y
+        pg.mouse.wheel(0, int(hoogte * 0.6))
+        pg.wait_for_timeout(300)
+        if pg.evaluate("scrollY") == y:
+            pg.evaluate(f"window.scrollBy(0, {int(hoogte * 0.6)})")
+            pg.wait_for_timeout(200)
+    pg.wait_for_timeout(1200)
+    if animaties:
+        for a in pg.evaluate(H_ANIMS):
+            gezien.setdefault((a["el"], a["naam"], a["soort"]), a)
+    return list(gezien.values())
+
+
+def beweging(browser, url):
+    """VIBE-44 tot en met VIBE-48 op `url`, op 1440 en 390 px, zonder en met prefers-reduced-motion: reduce."""
+    run = {}
+    for b in (1440, 390):
+        for reduce in (False, True):
+            ctx = h_context(browser, b, reduce)
+            try:
+                pg = h_open(ctx, url)
+                wegklik(pg)
+                pg.evaluate("window.scrollTo(0, 0)")
+                pg.wait_for_timeout(2000)  # samen met het laden ruim 5 s: wat daarna nog beweegt, loopt langer dan 5 s (VIBE-45)
+                pg.evaluate(H_VOOR)
+                pg.wait_for_timeout(2500)
+                x = {"stil": pg.evaluate(H_STIL), "anims": doorscrol(pg, pg.viewport_size["height"], animaties=True), "na": pg.evaluate(H_NA), "par": 0}
+                if reduce:
+                    h = pg.evaluate("document.documentElement.scrollHeight")
+                    for deel in (0.3, 0.6):
+                        pg.evaluate(f"window.scrollTo(0, {int(h * deel)})")
+                        pg.wait_for_timeout(900)
+                        voor = pg.evaluate(H_PAR_START)
+                        pg.mouse.wheel(0, 150)
+                        pg.wait_for_timeout(900)
+                        x["par"] += pg.evaluate(H_PAR_END, voor)["n"]
+                elif b == 1440:
+                    x["css"] = pg.evaluate(H_CSS)
+                run[(b, reduce)] = x
+            finally:
+                ctx.close()
+    r = {}
+    k44 = []
+    for b in (1440, 390):
+        x = run[(b, True)]
+        t = sorted({a["el"] for a in x["anims"] if BEWEGING & set(a["props"])})
+        k44 += [f"{b}: {len(t)} animatie(s) met transform ({', '.join(t[:3])})"] if t else []
+        k44 += [f"{b}: {x['par']} element(en) met parallax"] if x["par"] else []
+        k44 += [f"{b}: {len(x['na']['onthuld'])} onthulling(en) ({', '.join(x['na']['onthuld'][:3])})"] if x["na"]["onthuld"] else []
+        k44 += [f"{b}: {len(x['stil'])} beweging(en) in stilstand ({', '.join(s['el'] + ' ' + s['soort'] for s in x['stil'][:3])})"] if x["stil"] else []
+        k44 += [f"{b}: scroll-behavior {x['na']['scroll_behavior']}"] if x["na"]["scroll_behavior"] != "auto" else []
+    r["VIBE-44"] = ("FOUT", "met reduce: " + "; ".join(k44[:6])) if k44 else \
+        ("goed", "met reduce op 1440 en 390 px: geen transform-animatie, parallax, onthulling of beweging in stilstand; scroll-behavior auto")
+    bewegend = [(b, s) for b in (1440, 390) for s in run[(b, False)]["stil"]]
+    zonder = [f"{s['el']} ({s['soort']}, {b})" for b, s in bewegend if not s["knop"]]
+    r["VIBE-45"] = ("FOUT", f"beweging na 5 s zonder pauzeknop in de sectie: {', '.join(zonder[:4])}") if zonder else \
+        ("goed", f"{len(bewegend)} doorlopende beweging(en), elk met een pauzeknop in de sectie; of de knop echt stopt: na te lopen" if bewegend
+         else "geen beweging die na 5 s doorloopt (1440 en 390 px)")
+    lay = sorted({f"{a['el']} ({', '.join(p for p in a['props'] if LAYOUT.match(p))})" for b in (1440, 390) for a in run[(b, False)]["anims"] if any(LAYOUT.match(p) for p in a["props"])})
+    r["VIBE-46"] = ("na te lopen", f"animatie op een layout-eigenschap: {'; '.join(lay[:4])}") if lay else \
+        ("goed", "geen animatie op breedte, hoogte, positie, marge of padding; leesbaar binnen 1 s en verschuiving bij hover: niet gemeten")
+    css, anims = run[(1440, False)]["css"], run[(1440, False)]["anims"]
+    lang = sorted({f"{a['el']} {round(a['dur'])} ms" for a in anims if not a["oneindig"] and a["dur"] > 1000})
+    if not css["n"]:
+        r["VIBE-47"] = ("na te lopen", "geen enkele CSS-overgang op de homepage (1440 px)")
+    elif not 100 <= css["dur_med"] <= 400 or lang:
+        r["VIBE-47"] = ("na te lopen", f"mediaan overgang {round(css['dur_med'])} ms (100-400)" + (f"; boven 1000 ms: {', '.join(lang[:3])}" if lang else ""))
+    else:
+        r["VIBE-47"] = ("goed", f"mediaan overgang {round(css['dur_med'])} ms over {css['n']} elementen; geen eindige animatie boven 1000 ms")
+    if css["n"]:
+        dek = sum(n for _, n in css["easing"][:2]) / css["n"]
+        top2 = ", ".join(f"{e} ({n})" for e, n in css["easing"][:2])
+        r["VIBE-48"] = ("goed" if dek >= 0.8 else "na te lopen", f"de twee meest gebruikte curves dekken {round(dek * 100)} procent: {top2}")
+    else:
+        r["VIBE-48"] = ("na te lopen", "geen enkele CSS-overgang op de homepage (1440 px)")
+    return r
+
+
+def duur_ms(lijst):
+    return max(float(x[:-2]) if x.endswith("ms") else float(x[:-1]) * 1000 for x in lijst.split(", "))
+
+
+def kebab(naam):
+    return re.sub(r"[A-Z]", lambda m: "-" + m[0].lower(), naam)
+
+
+def gedekt(deel, sleutel, na, runs):
+    """Is de gewijzigde eigenschap `sleutel` van `deel` gedekt door een overgang die bij de hover startte."""
+    if sleutel in BEWEGING:
+        return any(f"{deel}:{p}" in runs for p in BEWEGING)
+    if f"{deel}:{kebab(sleutel)}" in runs or sleutel == "textDecorationColor" and f"{deel}:text-decoration-color" in runs:
+        return True
+    # een kleur die currentColor volgt, verloopt mee met color
+    return sleutel.endswith("Color") and sleutel != "backgroundColor" and f"{deel}:color" in runs and na[deel].get(sleutel) == na[deel].get("color")
+
+
+def hover_afwerking(browser, url):
+    """VIBE-49, VIBE-50 en VIBE-58 op de homepage, 1440 px. Alleen bewegen; :active via het DevTools-protocol, zonder klik."""
+    from playwright.sync_api import Error
+    ctx = h_context(browser, 1440)
+    try:
+        pg = h_open(ctx, url)
+        wegklik(pg)
+        doorscrol(pg, 900)  # onthullingen zijn gespeeld, zodat een verschil van de hover komt
+        pg.evaluate("window.scrollTo(0, 0)")
+        doelen = pg.evaluate(H_DOEL)
+        effect, sprong, alles, uitkomst = [], [], [], {}
+        for d in doelen:
+            loc = pg.locator(f'[data-mm-h="{d["i"]}"]').first
+            try:
+                loc.scroll_into_view_if_needed(timeout=3000)
+                pg.mouse.move(1, 1)
+                pg.wait_for_timeout(900)
+                voor = loc.evaluate(H_SNAP)
+                bb = loc.bounding_box()
+                if not bb:
+                    continue
+                loc.evaluate(H_RUNS)  # leeg het logboek van overgangen
+                pg.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] / 2)
+                pg.wait_for_timeout(800)
+                na, runs = loc.evaluate(H_SNAP), set(loc.evaluate(H_RUNS))
+            except Error:
+                continue
+            naam = f"{d['k']} '{d['txt']}'"
+            uitkomst[d["i"]] = voor
+            if "all" in voor["tr"]["prop"].split(", ") and duur_ms(voor["tr"]["dur"]) > 0:
+                alles.append(naam)
+            gewijzigd = [(deel, k) for deel in ("el", "after", "before", "img") if voor.get(deel) and na.get(deel)
+                         for k in set(voor[deel]) | set(na[deel]) if voor[deel].get(k) != na[deel].get(k)]
+            if not gewijzigd:
+                continue
+            effect.append(naam)
+            los = [f"{kebab(k)}" + ("" if deel == "el" else f" ({deel})") for deel, k in gewijzigd if not gedekt(deel, k, na, runs)]
+            if los:
+                sprong.append(f"{naam}: {', '.join(sorted(set(los))[:3])}")
+        pg.mouse.move(1, 1)
+        # VIBE-50: :active geforceerd op de knoppen (geen klik, geen gebeurtenis)
+        actief, knoppen = 0, [d for d in doelen if d["k"] == "knop" and d["i"] in uitkomst]
+        if knoppen:
+            cdp = ctx.new_cdp_session(pg)
+            cdp.send("DOM.enable")
+            cdp.send("CSS.enable")
+            wortel = cdp.send("DOM.getDocument")["root"]["nodeId"]
+            for d in knoppen:
+                nid = cdp.send("DOM.querySelector", {"nodeId": wortel, "selector": f'[data-mm-h="{d["i"]}"]'})["nodeId"]
+                cdp.send("CSS.forcePseudoState", {"nodeId": nid, "forcedPseudoClasses": ["active"]})
+                pg.wait_for_timeout(300)
+                st = pg.locator(f'[data-mm-h="{d["i"]}"]').first.evaluate(H_SNAP)["el"]
+                cdp.send("CSS.forcePseudoState", {"nodeId": nid, "forcedPseudoClasses": []})
+                rust = uitkomst[d["i"]]["el"]
+                actief += any(st[k] != rust[k] for k in ("transform", "scale"))
+    finally:
+        ctx.close()
+    r = {}
+    n, e = len(uitkomst), len(effect)
+    if not n:
+        r["VIBE-49"] = ("niet gemeten", "geen hover-doelen gevonden (navigatie, knop, kaart, tekstlink)")
+    elif e < 0.8 * n or len(sprong) > 0.2 * e:
+        r["VIBE-49"] = ("FOUT", f"{e} van {n} doelen met hover-effect; {len(sprong)} van {e} springen: " + "; ".join(sprong[:4]))
+    else:
+        r["VIBE-49"] = ("goed", f"{e} van {n} doelen met hover-effect, {e - len(sprong)} met overgang" + (f"; springt: {'; '.join(sprong[:2])}" if sprong else ""))
+    r["VIBE-58"] = ("na te lopen", f"transition-property all op {', '.join(alles[:4])}") if alles else ("goed", f"geen transition all op {n} hover-doelen")
+    r["VIBE-50"] = ("niet gemeten", "geen knop onder de hover-doelen") if not knoppen else \
+        ("goed", f"{actief} van {len(knoppen)} knoppen verkleinen of verschuiven bij :active") if actief == len(knoppen) else \
+        ("na te lopen", f"{len(knoppen) - actief} van {len(knoppen)} knoppen zonder transform bij :active")
+    return r
+
+
+def p90(a):
+    return sorted(a)[int(len(a) * 0.9)] if a else None
+
+
+def mediaan(a):
+    b = sorted(a)
+    return None if not b else b[len(b) // 2] if len(b) % 2 else (b[len(b) // 2 - 1] + b[len(b) // 2]) / 2
+
+
+def typografie(browser, paginas):
+    """VIBE-51 op 1440, 768 en 390 px over `paginas`; VIBE-52 op 390; VIBE-53 en VIBE-54 op de eerste pagina (1440); VIBE-55 op 1440 en 390."""
+    regels, alinea, eerste = {}, [], {}
+    for b in (1440, 768, 390):
+        ctx = h_context(browser, b)
+        try:
+            for i, u in enumerate(paginas):
+                t = h_open(ctx, u).evaluate(H_TYPO)
+                regels.setdefault(b, []).extend(t["regels"])
+                if b == 390:
+                    alinea += [dict(a, pagina=u) for a in t["alinea"]]
+                if i == 0:
+                    eerste[b] = t
+        finally:
+            ctx.close()
+    r = {}
+    k51, alle = [], []
+    for b, rg in regels.items():
+        if rg:
+            alle.append(f"{b}: mediaan {mediaan(rg):g}, p90 {p90(rg)}")
+            if mediaan(rg) > 80 or p90(rg) > 90:
+                k51.append(f"{b} px: mediaan {mediaan(rg):g} (max 80), p90 {p90(rg)} (max 90)")
+    opm = [f"{b} px mediaan {mediaan(rg):g} buiten 45-75" for b, rg in regels.items() if rg and not 45 <= mediaan(rg) <= 75]
+    if k51:
+        r["VIBE-51"] = ("FOUT", "tekens per regel te lang op " + "; ".join(k51))
+    elif not alle:
+        r["VIBE-51"] = ("niet gemeten", "geen alinea van minstens 120 tekens buiten nav en footer")
+    else:
+        r["VIBE-51"] = ("goed", "tekens per regel " + "; ".join(alle) + (f"; opmerking: {', '.join(opm)}" if opm else ""))
+    k52 = sorted({f"{a['tekst']}: {a['fs']:g}px" + (f", lh {a['lh']}" if a["lh"] else ", lh normal") for a in alinea
+                  if a["fs"] < 16 or a["lh"] is None or not 1.4 <= a["lh"] <= 1.7})
+    r["VIBE-52"] = ("niet gemeten", "geen alinea van minstens 120 tekens op 390 px") if not alinea else \
+        ("na te lopen", f"{len(k52)} alinea's kleiner dan 16 px of regelhoogte buiten 1,4-1,7, o.a. " + "; ".join(k52[:3])) if k52 else \
+        ("goed", f"{len(alinea)} alinea's op 390 px: minstens 16 px, regelhoogte 1,4-1,7")
+    t = eerste.get(1440, {})
+    kop, body = t.get("kop", {}), mediaan([a["fs"] for a in alinea]) or 16
+    if "h1" in kop and "h2" in kop:
+        st = kop["h1"]["fs"] / kop["h2"]["fs"], kop["h2"]["fs"] / body
+        r["VIBE-53"] = ("goed" if st[0] <= 2 and st[1] >= 1.5 else "na te lopen", f"h1/h2 {st[0]:.2f} (max 2), h2/tekst {st[1]:.2f} (min 1,5); h1 {kop['h1']['fs']:g}px, h2 {kop['h2']['fs']:g}px")
+    else:
+        r["VIBE-53"] = ("niet gemeten", "geen zichtbare h1 en h2 op de eerste pagina (1440 px)")
+    groot = [(n, x["fs"], x["lh"]) for n, x in (("h1", kop.get("h1")), ("grootste tekst", t.get("grootste"))) if x and x["fs"] >= 40]
+    k54 = [f"{n} {fs:g}px lh {lh if lh else 'normal'}" for n, fs, lh in groot if lh is None or not 0.9 <= lh <= 1.2]
+    r["VIBE-54"] = ("goed", "geen kop vanaf 40 px") if not groot else ("na te lopen", "regelhoogte buiten 0,9-1,2: " + "; ".join(k54)) if k54 else \
+        ("goed", "koppen vanaf 40 px: " + "; ".join(f"{n} {fs:g}px lh {lh}" for n, fs, lh in groot))
+    s14, s39 = eerste.get(1440, {}).get("sectie_med"), eerste.get(390, {}).get("sectie_med")
+    if not s14 or not s39:
+        r["VIBE-55"] = ("niet gemeten", "geen opeenvolgende secties gevonden op de eerste pagina")
+    else:
+        v = s39 / s14
+        r["VIBE-55"] = ("goed" if 96 <= s14 <= 200 and 0.5 <= v <= 0.8 else "na te lopen",
+                        f"ruimte tussen secties: mediaan {s14:g} px op 1440 (96-200), {s39:g} px op 390, verhouding {v:.2f} (0,5-0,8)")
+    return r
+
+
+def foto_vult(p, paginas, map_):
+    """VIBE-56 in chromium, webkit en firefox op 1440, 768 en 390 px over `paginas`; schermfoto van elk vak met een gat in `map_`."""
+    from playwright.sync_api import Error
+    gaten, gemeten, niet, fotos, contain = [], [], [], 0, 0
+    for naam in ("chromium", "webkit", "firefox"):
+        try:
+            browser = getattr(p, naam).launch()
+        except Error as e:
+            niet.append(f"{naam}: {(str(e).splitlines() or ['?'])[0][:60]}")
+            continue
+        try:
+            for b in (1440, 768, 390):
+                ctx = h_context(browser, b, ua=UA if naam == "chromium" else None, mobiel=False)
+                try:
+                    for u in paginas:
+                        pg = h_open(ctx, u)
+                        doorscrol(pg, pg.viewport_size["height"])
+                        pg.evaluate("window.scrollTo(0, 0)")
+                        pg.wait_for_timeout(800)
+                        f = pg.evaluate(H_FOTO)
+                        fotos, contain = fotos + len(f["fotos"]), contain + f["contain"]
+                        for i, x in enumerate(f["fotos"]):
+                            if x["max"] > 0.5:
+                                pad = map_ / f"foto-{naam}-{b}-{len(gaten)}.png"
+                                with contextlib.suppress(Error):
+                                    pg.locator(f'[data-mm-vak="{i}"]').first.screenshot(path=str(pad), timeout=5000)
+                                gaten.append((naam, b, u, x, pad.name))
+                    gemeten.append((naam, b))
+                finally:
+                    ctx.close()
+        finally:
+            browser.close()
+    combi = sorted({f"{n} {b}" for n, b, *_ in gaten}, key=lambda s: ("chromium webkit firefox".index(s.split()[0]), -int(s.split()[1])))
+    if gaten:
+        _, _, u, x, pad = gaten[0]
+        kant = max(x["gat"], key=x["gat"].get)
+        return {"VIBE-56": ("FOUT", f"gat tussen foto en vak in: {', '.join(combi)}; o.a. {x['src']} ({x['fit']}) {kant} {x['gat'][kant]:g} px op {u}; schermfoto's in {map_} ({pad})")}
+    if niet:
+        return {"VIBE-56": ("niet gemeten", f"{len(gemeten)} van 9 combinaties gemeten, zonder gat; niet: {'; '.join(niet)}")}
+    return {"VIBE-56": ("goed", f"0 px gat in {len(gemeten)} combinaties (chromium, webkit, firefox x 1440, 768, 390): {fotos} foto-metingen, {contain} met data-vak=contain overgeslagen")}
+
+
+def px_(w):
+    return float(re.sub(r"[^\d.]", "", w) or 0)
+
+
+def focus_zichtbaar(f, b):
+    outline = f["outlineStyle"] != "none" and px_(f["outlineWidth"]) >= 2 and any(f[k] != b[k] for k in ("outlineStyle", "outlineWidth", "outlineColor"))
+    schaduw = f["boxShadow"] != "none" and f["boxShadow"] != b["boxShadow"]
+    rand = any(f[k] != b[k] for k in ("borderTopColor", "borderBottomColor", "borderTopWidth", "borderBottomWidth")) and px_(f["borderTopWidth"]) + px_(f["borderBottomWidth"]) > 0
+    return outline or schaduw or rand
+
+
+def focus_afwerking(browser, url, map_):
+    """VIBE-57 op de homepage, 1440 en 390 px: 10 keer Tab vanaf de bovenkant; schermfoto per stap in `map_` (contrast: na te lopen)."""
+    k57, stappen = [], 0
+    for b in (1440, 390):
+        ctx = h_context(browser, b)
+        try:
+            pg = h_open(ctx, url)
+            wegklik(pg)
+            pg.mouse.move(1, 1)
+            # het beginpunt van Tab naar de bovenkant: een tijdelijk element (niet in de tabvolgorde) krijgt focus en gaat weg
+            pg.evaluate("""() => { window.scrollTo(0, 0); window.__mm = {}; const s = document.createElement('span'); s.tabIndex = -1;
+              document.body.prepend(s); s.focus(); s.blur(); s.remove(); }""")
+            gezien = []
+            for n in range(10):
+                pg.keyboard.press("Tab")
+                pg.wait_for_timeout(400)
+                s = pg.evaluate(H_FOCUS)
+                if not s or s["al"]:
+                    break
+                with contextlib.suppress(Exception):
+                    pg.screenshot(path=str(map_ / f"focus-{b}-{n}.png"))
+                gezien.append(s)
+            basis = pg.evaluate(H_FOCUS_BASIS)
+        finally:
+            ctx.close()
+        stappen += len(gezien)
+        for s, bs in zip(gezien, basis):
+            if not s["inbeeld"]:
+                k57.append(f"{b}: '{s['naam']}' buiten beeld")
+            elif s["bedekt"]:
+                k57.append(f"{b}: '{s['naam']}' bedekt")
+            elif not focus_zichtbaar(s["f"], bs):
+                k57.append(f"{b}: '{s['naam']}' focus niet zichtbaar")
+    if not stappen:
+        return {"VIBE-57": ("niet gemeten", "geen element kreeg focus met Tab")}
+    return {"VIBE-57": ("FOUT", f"{len(k57)} van {stappen} stappen: " + "; ".join(k57[:5])) if k57 else
+            ("goed", f"{stappen} Tab-stappen op 1440 en 390 px: focus zichtbaar, in beeld, niet bedekt; contrast: na te lopen in {map_}/focus-*.png")}
+
+
+def afwerking(p, browser, start, paginas, map_):
+    """Thema H: elke deelmeting apart; een fout of botcontrole kost alleen die regels (niet gemeten), nooit goed."""
+    from playwright.sync_api import Error
+    r = {}
+    for ids, deel in ((("VIBE-44", "VIBE-45", "VIBE-46", "VIBE-47", "VIBE-48"), lambda: beweging(browser, start)),
+                      (("VIBE-49", "VIBE-50", "VIBE-58"), lambda: hover_afwerking(browser, start)),
+                      (("VIBE-51", "VIBE-52", "VIBE-53", "VIBE-54", "VIBE-55"), lambda: typografie(browser, paginas)),
+                      (("VIBE-56",), lambda: foto_vult(p, paginas, map_)),
+                      (("VIBE-57",), lambda: focus_afwerking(browser, start, map_))):
+        try:
+            r.update(deel())
+        except Botmuur as e:
+            r.update({i: ("niet gemeten", f"botcontrole of toegang geweigerd op {e}; niet omzeild") for i in ids})
+        except Error as e:
+            r.update({i: ("niet gemeten", "de browser gaf een fout: " + (str(e).splitlines() or ["?"])[0][:120]) for i in ids})
+    return r
 
 
 def main():

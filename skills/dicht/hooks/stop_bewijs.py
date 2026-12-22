@@ -12,6 +12,8 @@ Aangescherpt na de proef bij het CRM (besluit van Marketing Maatwerk 17-10-2026,
 - getoetst wordt het bewijs van de projecten waarin de sessie code schreef (sessielog en subagents), niet
   dat van de cwd; een sessie die geen code schreef wordt niet geblokkeerd. Zonder sessielog: de cwd, zoals eerst.
 Noodrem: Marketing Maatwerk typt `DICHT OVERRULE: <reden>` (zie prompt_overrule.py); dat wordt vastgelegd.
+Met het argument `globaal` (aanroep uit ~/.claude/settings.json, besluit van Marketing Maatwerk 23-11-2026): niets doen als
+~/.claude/dicht-stop-breed-uit bestaat of de startmap de hook per project al heeft (dicht_lib.globaal_overslaan).
 Een fout in deze hook blokkeert niet en geeft een zichtbare melding.
 """
 import json
@@ -26,14 +28,31 @@ ONTKENNING = re.compile(r"\b(niet|nog niet|geen|pas|not|bijna|zodra|voordat|tot)
 OPLEVERING = re.compile(r"\b(opgeleverd|oplevering)\b", re.I)
 
 
+# Bovengrens voor het geheugen van dit proces. Gemeten 23-11-2026: lib.beoordeel op een groot project (een map in de
+# thuisrepo, diff van 6668 bestanden tegenover de basis) liep tot 2,5 GB en 32 s; op de andere projecten 15 MB.
+# Boven de grens geeft beoordeel MemoryError, en die blokkeert niet (zie onderaan). De grens staat op de heap (RLIMIT_DATA),
+# niet op de adresruimte: die erft git ook, en git kon dan het pakbestand van de thuisrepo niet inlezen (gemeten 23-11).
+GEHEUGEN = 512 * 1024 * 1024
+
+
 def meldt(patroon, tekst):
     return any(not ONTKENNING.search(tekst[max(0, m.start() - 40):m.start()]) for m in patroon.finditer(tekst))
 
 
+def begrens():
+    import resource
+    _, hard = resource.getrlimit(resource.RLIMIT_DATA)
+    grens = GEHEUGEN if hard == resource.RLIM_INFINITY else min(GEHEUGEN, hard)
+    resource.setrlimit(resource.RLIMIT_DATA, (grens, hard))
+
+
 def main():
+    begrens()
     import dicht_lib as lib
     from pretool_verplicht import doelen_bash
     invoer = json.load(sys.stdin)
+    if "globaal" in sys.argv[1:] and lib.globaal_overslaan(invoer):
+        return
     cwd_root = lib.vind_project(invoer.get("cwd") or ".")
     bericht = invoer.get("last_assistant_message")
     if bericht is None:

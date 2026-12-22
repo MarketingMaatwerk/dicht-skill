@@ -5,7 +5,7 @@ description: Regels met bewijs voor bestanden en formaten van buiten (XML, JSON,
 
 # dicht-invoer: invoer en bestandsformaten
 
-Sub-skill van `dicht` (batch 4, besluit 26). Bevat de 69 regels van domein INV in veertien thema's. Begint waar de algemene regels al gelden (schema aan elke rand, uploadlimieten, SSRF-controle) en noemt per bibliotheek de standaardwaarde, de ondergrens van de versie en de aanval. Ondergrenzen op 04-10-2026: Fastify 5.12.5 (INV-15), `@fastify/multipart` 10.1.1 (INV-65), fast-xml-parser 5.10.1 of 4.5.7 (INV-03); werk ze bij binnen de hersteltermijnen van GIT-77.
+Sub-skill van `dicht` (batch 4, besluit 26). Bevat de 69 regels van domein INV in veertien thema's. Begint waar de algemene regels al gelden (schema aan elke rand, uploadlimieten, SSRF-controle) en noemt per bibliotheek de standaardwaarde, de ondergrens van de versie en de aanval. Ondergrenzen (03-11-2026): Fastify 5.12.8 (INV-15), `@fastify/multipart` 10.1.1 (INV-65, stand 04-10-2026), fast-xml-parser 5.10.1 of 4.5.7, lijn 4 alleen voor parsen (INV-03), js-yaml 5.4.1 of 4.3.2 (INV-16), dompurify 3.4.17 (INV-23), sharp 0.35.5 (INV-28); werk ze bij binnen de hersteltermijnen van GIT-77.
 
 ## Zo gebruik je deze sub-skill
 

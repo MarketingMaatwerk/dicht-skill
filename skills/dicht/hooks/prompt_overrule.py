@@ -4,6 +4,9 @@
 Een prompt die begint met `DICHT OVERRULE: <reden>` wordt vastgelegd in
 `.dicht/overrules.log` (tijd, sessie, reden) en geldt voor deze sessie.
 De reden wordt gemaskeerd opgeslagen. Elke andere prompt: niets doen.
+Ligt de cwd niet in een project (bijvoorbeeld een tabblad dat in ~ startte), dan komt de overrule in elk project
+waar de sessie code schreef: daar zoekt de Stop-hook hem ook (besluit van Marketing Maatwerk 23-11-2026, open punt van 17-10).
+Met het argument `globaal`: zelfde grenzen als de Stop-hook (dicht_lib.globaal_overslaan).
 """
 import json
 import os
@@ -17,11 +20,19 @@ def main():
     m = re.match(r"\s*DICHT OVERRULE:\s*(.{5,})", invoer.get("prompt") or "", re.S)
     if not m:
         return
+    if "globaal" in sys.argv[1:] and lib.globaal_overslaan(invoer):
+        return
     root = lib.vind_project(invoer.get("cwd") or ".")
-    if not root:
+    roots = {root} if root else set()
+    log = invoer.get("transcript_path")
+    if not roots and log and os.path.isfile(log):
+        from pretool_verplicht import doelen_bash
+        roots = lib.geschreven_projecten(log, doelen_bash)
+    if not roots:
         print(json.dumps({"systemMessage": "dicht: overrule genegeerd, hier is geen project met een .dicht/-map."}))
         return
-    lib.schrijf_overrule(root, invoer.get("session_id", ""), m.group(1))
+    for r in sorted(roots):
+        lib.schrijf_overrule(r, invoer.get("session_id", ""), m.group(1))
     print(json.dumps({"systemMessage": "dicht: overrule vastgelegd in .dicht/overrules.log; de Stop-hook laat deze sessie door.",
                       "hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext":
                           "Marketing Maatwerk heeft de noodrem van de Stop-hook gebruikt (vastgelegd in .dicht/overrules.log). "

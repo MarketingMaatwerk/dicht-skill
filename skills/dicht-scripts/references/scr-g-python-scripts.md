@@ -40,7 +40,7 @@ kritiek · hard · alles · tegenlezer: bevestigd (04-10-2026)
 ### SCR-29 Pak een archief alleen uit met een filter en een grens
 hoog · hard · alles · tegenlezer: bevestigd (04-10-2026)
 - Regel: Roep `tarfile.extractall` en `extract` altijd aan met `filter="data"`, controleer bij de start `hasattr(tarfile, "data_filter")`, pak een zip uit na een telling van het aantal leden en de som van `file_size` tegen een maximum, en pak altijd uit in een lege, eigen map.
-- Bewijs: `ruff check --select S202` geeft geen meldingen; `/usr/bin/grep -rnE '\.extractall\(|\.extract\(' --include='*.py' . | /usr/bin/grep -v 'filter='` toont alleen zip-aanroepen met een voorafgaande grenscontrole; een test met een archief dat `../../x` bevat eindigt met een fout en schrijft niets buiten de doelmap. Afgevinkt met de drie uitvoeren. Getoetst op 04-10-2026: Python 3.10.12 op de eigen server heeft `tarfile.data_filter` (`hasattr` geeft `True`).
+- Bewijs: `ruff check --select S202` geeft geen meldingen; `/usr/bin/grep -rnE '\.extractall\(|\.extract\(' --include='*.py' . | /usr/bin/grep -v 'filter='` toont alleen zip-aanroepen met een voorafgaande grenscontrole; een test met een archief dat `../../x` bevat, een symlink naar buiten de doelmap en een hardlink naar die symlink eindigt met een fout en schrijft niets buiten de doelmap; de Python-versie is upstream of bij de distributie opgelost of niet getroffen voor CVE-2024-12718, CVE-2025-4138, CVE-2025-4330 en CVE-2025-4517 (de filters waren te omzeilen met symlinks en hardlinks; upstream onder meer opgelost in 3.10.18 en 3.13.4), met het advies van de distributie als bewijs. Afgevinkt met de vier uitvoeren.
 - Norm: ASVS 5.0.0 V5.3.3 (L3, zip slip), V5.2.3 (L2, maximale uitgepakte omvang), V5.2.5 (L3, koppelingen).
 - Zie ook: INV-41, INV-42, INV-43, INV-45, WEB-49
 
@@ -67,7 +67,7 @@ hoog · hard · alles · tegenlezer: bevestigd (04-10-2026)
 
 ### SCR-33 Draai scripts op een Python-versie die nog beveiligingsupdates krijgt
 hoog · hard · alles · tegenlezer: bevestigd (04-10-2026)
-- Regel: Gebruik voor elk nieuw script een Python-versie met de status `bugfix` of `security` (op 04-10-2026: 3.11 tot en met 3.14), leg per bestaand script vast welke interpreter het gebruikt, en plan de overstap vóór de einddatum van die versie.
+- Regel: Gebruik voor elk nieuw script een Python-versie met de status `bugfix` of `security` (op 03-11-2026: 3.11 tot en met 3.15), leg per bestaand script vast welke interpreter het gebruikt, en plan de overstap vóór de einddatum van die versie.
 - Bewijs: `python3 --version` en de interpreter in elke cron- en unit-regel naast de tabel op devguide.python.org/versions: de versie heeft status `bugfix` of `security`, of er ligt een genoteerde uitzondering met de termijn van de distributie en een datum voor de overstap (ARCH-30). Afgevinkt met de uitvoer en de notitie.
 - Norm: ASVS 5.0.0 V15.2.1 (L1), V15.1.1 (L1).
 - Zie ook: GIT-93, API-72, WP-52, DB-93, INFRA-22, INFRA-42, AI-54

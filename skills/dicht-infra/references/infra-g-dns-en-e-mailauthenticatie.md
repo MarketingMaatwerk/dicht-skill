@@ -63,6 +63,6 @@ middel · hard · website | wp-plugin | klantproject | api | app · eigen bron �
 ### INFRA-65 Publiceer een security.txt met een geldige vervaldatum
 laag · richtlijn · website | api | app · tegenlezer: bevestigd (04-10-2026)
 - Regel: Zet op elk eigen product en op de eigen site `/.well-known/security.txt` met minimaal `Contact` en `Expires`, en vernieuw de vervaldatum voordat hij verloopt.
-- Bewijs: `curl -s https://<host>/.well-known/security.txt` toont `Contact:` en een `Expires:` in de toekomst. Afgevinkt met de uitvoer.
+- Bewijs: `curl -s https://<host>/.well-known/security.txt` toont `Contact:` en precies één `Expires:`, in de toekomst en minder dan een jaar vooruit. Afgevinkt met de uitvoer.
 - Norm: geen ASVS-eis.
 - Zie ook: PRIV-72

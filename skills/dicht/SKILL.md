@@ -63,7 +63,7 @@ Vóór een oplevering daarbij: isolatie- en autorisatietests (ARCH-40), mutatiet
 | `dicht-scripts` | Bash- of Python-script, cron, timer, monitor, lus, bulkactie, aansturen van een sessie |
 | `dicht-invoer` | bestand of formaat inlezen, omzetten of maken (XML, JSON, YAML, CSV, HTML, SVG, beeld, PDF, archief), Unicode, URL's |
 | `dicht-berichten` | mail versturen of lezen, verzendlijn, afmelden, WhatsApp, Discord, Slack, push |
-| `dicht-anti-vibe` | voorkant (thema, sjabloon, CSS, JS, HTML) en oplevering van een website, wp-thema of klantproject |
+| `dicht-anti-vibe` | voorkant (thema, sjabloon, CSS, JS, HTML; afwerking: thema H) en oplevering van een website, wp-thema of klantproject |
 
 ## Vaste waarden en voorrang
 

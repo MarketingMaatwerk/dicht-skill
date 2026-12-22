@@ -43,10 +43,363 @@ def pre(cmd, cwd, tool="Bash", **extra):
     return uit["hookSpecificOutput"]["permissionDecision"] if isinstance(uit, dict) and "hookSpecificOutput" in uit else "door"
 
 
+def toets_register(tmp):
+    """Nummers met een tussendeel en het register van de server (akkoord van Marketing Maatwerk 01-12-2026): wat telt en wat open blijft."""
+    import dicht_lib as lib
+    thuis = Path(tmp) / "register-thuis"
+    proj = thuis / "proeflijn"
+    (proj / "bewijs").mkdir(parents=True)
+    (proj / "docs").mkdir()
+    (thuis / "docs").mkdir()
+    for opdracht in (["init", "-q", "-b", "master"], ["-c", "user.name=p", "-c", "user.email=p@example.invalid", "commit", "-q", "--allow-empty", "-m", "x"]):
+        subprocess.run(["git", "-C", str(thuis), *opdracht], check=True, capture_output=True)
+    bewijs = proj / "bewijs" / "2026-12-01-abc.md"
+    eigen, server = proj / "docs" / "uitzonderingen.md", thuis / "docs" / "uitzonderingen.md"
+    morgen = (datetime.date.today() + datetime.timedelta(days=30)).isoformat()
+    vandaag = datetime.date.today().isoformat()
+    gisteren = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
+    BEW = "DB-01 en DB-06, voor de lijn (`proeflijn/x.py`, branch `feature/lijn`). Bewijs `proeflijn/bewijs/2026-12-01-abc.md`"
+    STAAND = "DB-01 (geen rol) en daarmee ARCH-52, als staande uitzondering voor de repo (`proeflijn/`)"
+
+    def rij(uid, cel, verloopt=morgen, datum="2026-12-01", door="Marketing Maatwerk", reden="proef"):
+        return "| %s | %s | %s | %s | %s | %s | geen |\n" % (uid, cel, datum, door, reden, verloopt)
+
+    def is_open(rijen_server, noemt="U-PROEF-034 (geldt)", regel="DB-01", rijen_eigen="", branch="master", b=bewijs):
+        server.write_text(rijen_server)
+        eigen.write_text(rijen_eigen)
+        subprocess.run(["git", "-C", str(thuis), "checkout", "-q", "-B", branch], check=True, capture_output=True)
+        oud, lib.REGISTER = lib.REGISTER, server
+        try:
+            return lib._open(regel, {regel: ("uitzondering", noemt)}, lib.lees_uitzonderingen(proj, b)) is not None
+        finally:
+            lib.REGISTER = oud
+
+    L = "U-PROEF-034"
+    ander = proj / "bewijs" / "2026-12-02-def.md"
+    for naam, verwacht_open, args in (
+            ("register: het bewijsbestand staat in de rij: telt", False, dict(rijen_server=rij(L, BEW))),
+            ("register: tweede regel-ID in de rij: telt", False, dict(rijen_server=rij(L, BEW), regel="DB-06")),
+            ("register: alleen de branch staat in de rij (op die branch kan een andere wijziging staan) blijft open", True, dict(rijen_server=rij(L, BEW), branch="feature/lijn", b=ander)),
+            ("register: staande uitzondering voor het project: telt", False, dict(rijen_server=rij(L, STAAND), b=ander)),
+            ("register: verloopt vandaag: telt nog", False, dict(rijen_server=rij(L, BEW, vandaag))),
+            ("register: nummer met twee tussendelen: telt", False, dict(rijen_server=rij("U-PROEF-B2-034", BEW), noemt="U-PROEF-B2-034")),
+            ("register: verlopen datum blijft open", True, dict(rijen_server=rij(L, BEW, gisteren))),
+            ("register: regel-ID ontbreekt in de rij blijft open", True, dict(rijen_server=rij(L, BEW), regel="AI-21")),
+            ("register: andere branch en ander bewijs blijft open", True, dict(rijen_server=rij(L, BEW), branch="feature/anders", b=ander)),
+            ("register: op master telt de branch van de rij niet mee", True, dict(rijen_server=rij(L, BEW + " op master"), b=ander)),
+            ("register: ander project (andere lijn) blijft open", True, dict(rijen_server=rij(L, BEW.replace("proeflijn/", "anderelijn/")))),
+            ("register: projectnaam als deel van een langere naam telt niet", True, dict(rijen_server=rij(L, STAAND.replace("proeflijn/", "oude-proeflijn/")))),
+            ("register: rij zonder branch, bewijs of staand blijft open", True, dict(rijen_server=rij(L, "DB-01 voor `proeflijn/x.py`"))),
+            ("register: geen staande uitzondering blijft open", True, dict(rijen_server=rij(L, "DB-01 voor `proeflijn/x.py`, geen staande uitzondering"))),
+            ("register: tekst achter de verloopdatum blijft open", True, dict(rijen_server=rij(L, BEW, morgen + " (voorstel)"))),
+            ("register: geen einddatum blijft open", True, dict(rijen_server=rij(L, BEW, "geen einddatum"))),
+            ("register: lege verloopcel blijft open", True, dict(rijen_server=rij(L, BEW, ""))),
+            ("register: onleesbare begindatum blijft open", True, dict(rijen_server=rij(L, BEW, datum="2026-12-01 (besluit)"))),
+            ("register: zonder reden blijft open", True, dict(rijen_server=rij(L, BEW, reden=""))),
+            ("register: zonder akkoordgever blijft open", True, dict(rijen_server=rij(L, BEW, door=""))),
+            ("register: onbekend nummer blijft open", True, dict(rijen_server=rij(L, BEW), noemt="U-PROEF-999")),
+            ("register: langer nummer is een ander nummer", True, dict(rijen_server=rij(L, BEW), noemt="U-PROEF-0345")),
+            ("register: ander tussendeel is een ander nummer", True, dict(rijen_server=rij(L, BEW), noemt="U-ANDER-034")),
+            ("register: zonder nummer in het bewijs blijft open", True, dict(rijen_server=rij(L, BEW), noemt="akkoord van Marketing Maatwerk")),
+            ("register: alleen het eerste nummer in het bewijs telt", True, dict(rijen_server=rij(L, BEW), noemt="U-PROEF-999 en U-PROEF-034")),
+            ("register: dubbel nummer blijft open", True, dict(rijen_server=rij(L, BEW) * 2)),
+            ("register: hetzelfde nummer in beide registers blijft open", True, dict(rijen_server=rij(L, BEW), rijen_eigen=rij(L, BEW))),
+            ("register: regel-ID alleen na voor is geen dekking", True, dict(rijen_server=rij(L, BEW + ", vervangt AI-21"), regel="AI-21")),
+            ("register: regel-ID alleen tussen haken is geen dekking", True, dict(rijen_server=rij(L, "DB-01 (zie AI-21) voor `proeflijn/bewijs/2026-12-01-abc.md`"), regel="AI-21")),
+            ("register: alle regels buiten X dekt X niet", True, dict(rijen_server=rij(L, "alle regels buiten DB-01 voor `proeflijn/bewijs/2026-12-01-abc.md`"))),
+            ("register: U-005 in het register van de server telt niet", True, dict(rijen_server=rij("U-005", BEW), noemt="U-005")),
+            ("register: bewijs met nummer plus achtervoegsel -2 is onbekend", True, dict(rijen_server=rij(L, BEW), noemt="U-PROEF-034-2")),
+            ("register: bewijs met nummer plus -oud, ook met het echte nummer erna", True, dict(rijen_server=rij(L, BEW), noemt="U-PROEF-034-oud, zie U-PROEF-034")),
+            ("register: bewijs met nummer plus .1 is onbekend", True, dict(rijen_server=rij(L, BEW), noemt="U-PROEF-034.1")),
+            ("register: nummer aan het eind van een zin telt", False, dict(rijen_server=rij(L, BEW), noemt="valt onder U-PROEF-034.")),
+            ("register: rij met achtervoegsel in het nummer telt niet", True, dict(rijen_server=rij(L + "b", BEW))),
+            ("register: het register met een pijp in de reden blijft open", True, dict(rijen_server=rij(L, BEW, gisteren, reden="a | " + morgen))),
+            ("register: begindatum in de toekomst blijft open", True, dict(rijen_server=rij(L, BEW, datum=morgen))),
+            ("register: rij in commentaar telt niet", True, dict(rijen_server="<!--\n" + rij(L, BEW) + "-->\n")),
+            ("register: rij in een codeblok telt niet", True, dict(rijen_server="```\n" + rij(L, BEW) + "```\n")),
+            ("register: rij onder een gesloten sectie telt niet", True, dict(rijen_server="## Ingetrokken\n" + rij(L, BEW))),
+            ("register: rij onder een gewone sectie telt", False, dict(rijen_server="## Ingetrokken\n\n## Lopend\n" + rij(L, BEW))),
+            ("register: dubbel nummer in vet of te kort blijft open", True, dict(rijen_server=rij(L, BEW) + "| **U-PROEF-034** | x |\n")),
+            ("register: dubbel nummer ingesprongen blijft open", True, dict(rijen_server=rij(L, BEW) + " " + rij(L, BEW))),
+            ("register: gerelateerd bewijs zonder het woord Bewijs telt niet", True, dict(rijen_server=rij(L, "DB-01 voor x. Alle andere regels: `proeflijn/bewijs/2026-12-01-abc.md`"))),
+            ("register: tweede bewijs na en telt", False, dict(rijen_server=rij(L, "DB-01 voor x. Bewijs `proeflijn/bewijs/a.md` en `proeflijn/bewijs/2026-12-01-abc.md`"))),
+            ("register: staand voor een ander project telt niet", True, dict(rijen_server=rij(L, "DB-01, als staande uitzondering voor de repo `crm/`; zie `proeflijn/x.py`"))),
+            ("register: staand met het project zoals bij U-PROEF-019 telt", False, dict(rijen_server=rij(L, "DB-01, als staande uitzondering voor de repo van de lijnen (proeflijn: x.py), voor elke wijziging"))),
+            ("register: staand met het project ontkend in dezelfde zin", True, dict(rijen_server=rij(L, "DB-01 voor `proeflijn/x.py`, als staande uitzondering voor de repo van alles, niet `proeflijn/`"))),
+            ("register: ontkend project telt niet", True, dict(rijen_server=rij(L, "DB-01, niet voor `proeflijn/x.py`, branch `feature/lijn`"), branch="feature/lijn")),
+            ("register: ontkenning in gesloten haakjes ervoor telt niet mee", False, dict(rijen_server=rij(L, "DB-01 (geen rol) voor x, bewijs `proeflijn/bewijs/2026-12-01-abc.md`"))),
+            *[("register: ontkend staand (%s) blijft open" % w, True, dict(rijen_server=rij(L, "DB-01 voor `proeflijn/x.py`. %s staande uitzondering voor de repo `proeflijn/`" % w)))
+              for w in ("Geen", "Niet als", "niet als", "nooit een", "niet een", "geen nieuwe", "geen **", "zelfde grond als de")],
+            *[("register: ontkende branch (%s) blijft open" % w, True, dict(rijen_server=rij(L, "DB-01 voor `proeflijn/x.py`, %s branch `feature/lijn`" % w), branch="feature/lijn"))
+              for w in ("niet voor", "zelfde grond als", "Niet op", "behalve")],
+            ("register: ontkend bewijs blijft open", True, dict(rijen_server=rij(L, "DB-01 voor `proeflijn/x.py`, niet voor bewijs `proeflijn/bewijs/2026-12-01-abc.md`"))),
+            *[("register: dekking (%s) blijft open" % w, True, dict(rijen_server=rij(L, w + " voor x. Bewijs `proeflijn/bewijs/2026-12-01-abc.md`"), regel="AI-21"))
+              for w in ("GIT-58 exclusief AI-21", "GIT-58 met uitzondering van AI-21", "GIT-58 m.u.v. AI-21", "GIT-58 op AI-21 na", "GIT-58, maar AI-21 blijft gelden",
+                        "GIT-58, AI-21 blijft gelden", "Buiten AI-21", "GIT-58 (a (zie AI-21) b)", "GIT-58 (zie AI-21", "AI-20 tot en met AI-21", "alle regels alleen buiten AI-21")],
+            *[("register: bewijs in een ontkennende zin (%s) blijft open" % z, True, dict(rijen_server=rij(L, "DB-01 voor x. " + z)))
+              for z in ("Niet voor de voorbeeldlijn (BEWIJS)", "Niet voor: BEWIJS", "Niet voor o.a. BEWIJS", "BEWIJS valt hier niet onder", "BEWIJS is uitgezonderd", "In plaats van BEWIJS")
+              for z in (z.replace("BEWIJS", "bewijs `proeflijn/bewijs/2026-12-01-abc.md`"),)],
+            *[("register: een rij die zegt niet meer te gelden (%s) telt niet" % z, True, dict(rijen_server=rij(L, "DB-01 voor x. Bewijs `proeflijn/bewijs/2026-12-01-abc.md`" + z)))
+              for z in (". **Ingetrokken 30-11-2026** (Marketing Maatwerk)", " (ingetrokken 30-11-2026)", "; ingetrokken 30-11-2026", ". Vervallen op 30-11", ". Beëindigd", ". Opgeheven per 30-11",
+                        ". Dit bewijs valt er niet onder", ". Marketing Maatwerk: nog geen akkoord", " (niet voor de hook)")],
+            ("register: vervalt na de verloopdatum zelf telt gewoon", False, dict(rijen_server=rij(L, "DB-01 voor x. Bewijs `proeflijn/bewijs/2026-12-01-abc.md`. Vervalt na de verloopdatum"))),
+            *[("register: staand met beperking (%s) telt niet" % z, True, dict(rijen_server=rij(L, "DB-01, als staande uitzondering voor de repo " + z)))
+              for z in ("`proeflijn/`, alleen voor de testlijn", "(`proeflijn/aanvoer/`)", "`proeflijn/`, tot de evaluatie van 15-11-2026", "`crm/`, net als bij `proeflijn/`", "`proeflijn/` (vervallen 30-11)")],
+            *[("register: ontkend bewijs (%s) telt niet" % z, True, dict(rijen_server=rij(L, "DB-01 voor x. " + z)))
+              for z in ("Niet voor bewijs `a`; bewijs `proeflijn/bewijs/2026-12-01-abc.md`", "Anders dan bewijs `proeflijn/bewijs/2026-12-01-abc.md`",
+                        "Uitgesloten: bewijs `proeflijn/bewijs/2026-12-01-abc.md`")],
+            *[("register: haakjes in de dekking (%s) tellen niet" % w, True, dict(rijen_server=rij(L, w + " voor x. Bewijs `proeflijn/bewijs/2026-12-01-abc.md`"), regel="AI-21"))
+              for w in ("AI-21 (niet akkoord)", "AI-21 (niet)", "AI-21 (eraf 30-11)", "AI-21 (vervalt 30-11)", "AI-21 (gehaald)", "AI-21 (alleen punt 1)", "GIT-58 (gate voor de uitrol), AI-21 (ingetrokken)", "GIT-58 en AI-21. AI-21 is ingetrokken")],
+            *[("register: kop %s telt niet" % k.strip(), True, dict(rijen_server=k + "\n" + rij(L, BEW))) for k in ("## Gesloten", "## Verlopen", "## Historie", "## Beëindigd", "## Niet meer geldig", " ## Ingetrokken")],
+            *[("register: rij in %s telt niet" % k, True, dict(rijen_server=k + "\n" + rij(L, BEW) + e + "\n")) for k, e in (("<DEL>", "</DEL>"), ("<s>", "</s>"), ("````", "````"))],
+            ("register: niet onder het nummer in het bewijs blijft open", True, dict(rijen_server=rij(L, BEW), noemt="valt niet onder U-PROEF-034")),
+            ("register: staand zonder voor de repo telt niet", True, dict(rijen_server=rij(L, "DB-01, als staande uitzondering voor de testlijn `proeflijn/`"))),
+            ("register: een blok in een groter blok telt niet", True, dict(rijen_server="````\n```\n" + rij(L, BEW) + "```\n````\n")),
+            ("register: dubbel als doorgestreept nummer blijft open", True, dict(rijen_server=rij(L, BEW) + "| <del>U-PROEF-034</del> | x |\n")),
+            *[("register: dekking (%s) telt niet" % w, True, dict(rijen_server=rij(L, w + " voor x. Bewijs `proeflijn/bewijs/2026-12-01-abc.md`"), regel="AI-21"))
+              for w in ("GIT-58 en AI-21 (ingetrokken 30-11-2026)", "AI-21 (blijft gelden)", "AI-21, alleen punt 1", "GIT-58, waarvan AI-21 blijft gelden")],
+            ("register: staand voor een deel van de repo telt niet", True, dict(rijen_server=rij(L, "DB-01, als staande uitzondering voor de testlijn (`proeflijn/x.py`)"))),
+            ("register: staand voor een project met dezelfde staart telt niet", True, dict(rijen_server=rij(L, "DB-01, als staande uitzondering voor de repo `oud/proeflijn/`"))),
+            ("project: staand voor een ander project telt niet", True, dict(rijen_server="", rijen_eigen=rij("U-PP-005", "DB-01; staande uitzondering per repo voor `~/ander`"), noemt="U-PP-005")),
+            ("register: subkop onder Ingetrokken telt niet", True, dict(rijen_server="## Ingetrokken\n### Lijnen\n" + rij(L, BEW))),
+            ("register: kop Archief telt niet", True, dict(rijen_server="# Archief\n" + rij(L, BEW))),
+            ("register: codeblok met golfjes telt niet", True, dict(rijen_server="~~~\n" + rij(L, BEW) + "~~~\n")),
+            ("register: rij in del telt niet", True, dict(rijen_server="<del>\n" + rij(L, BEW) + "</del>\n")),
+            *[("register: dubbel als %s blijft open" % d, True, dict(rijen_server=rij(L, BEW) + "| %s | x |\n" % d))
+              for d in ("U-PROEF-034 (ingetrokken)", "[U-PROEF-034](x)", "u-proef-034")],
+            ("register: geen nummer in het bewijs blijft open", True, dict(rijen_server=rij(L, BEW), noemt="geen U-PROEF-034")),
+            ("register: nummer met schuine streep blijft open", True, dict(rijen_server=rij(L, BEW), noemt="U-PROEF-034/035")),
+            ("register: nummer met letters ervoor blijft open", True, dict(rijen_server=rij(L, BEW), noemt="MU-PROEF-034")),
+            ("register: onbekend kort nummer gaat voor", True, dict(rijen_server=rij(L, BEW), noemt="U-006, zie U-PROEF-034")),
+            ("register: bewijsnaam met een achtervoegsel is ander bewijs", True, dict(rijen_server=rij(L, BEW.replace("abc.md", "abc.md.oud")))),
+            ("project: BU-006 en U-005 blijft open zoals voorheen", True, dict(rijen_server="", rijen_eigen=rij("U-005", "DB-01"), noemt="BU-006 en U-005")),
+            ("register: lijst met en daarmee telt", False, dict(rijen_server=rij(L, "GIT-58 (x), GIT-59, en daarmee AI-21, alleen voor x. Bewijs `proeflijn/bewijs/2026-12-01-abc.md`"), regel="AI-21")),
+            ("project: U-005 na een ander nummer telt zoals voorheen", False, dict(rijen_server="", rijen_eigen=rij("U-005", "DB-01"), noemt="zie U-TEST-012 en U-005")),
+            ("register: zonder bewijsbestand (auditor) telt een tussendeel niet", True, dict(rijen_server=rij(L, STAAND), b=None)),
+            ("project: U-005 telt zoals voorheen", False, dict(rijen_server="", rijen_eigen=rij("U-005", "DB-01"), noemt="U-005 (tot later)")),
+            ("project: U-005 zonder bewijsbestand telt zoals voorheen", False, dict(rijen_server="", rijen_eigen=rij("U-005", "DB-01"), noemt="U-005", b=None)),
+            ("project: U-005 verlopen blijft open", True, dict(rijen_server="", rijen_eigen=rij("U-005", "DB-01", gisteren), noemt="U-005")),
+            ("project: U-005 met tekst achter de datum blijft open", True, dict(rijen_server="", rijen_eigen=rij("U-005", "DB-01", morgen + " x"), noemt="U-005")),
+            ("project: U-005 zonder regel-ID blijft open", True, dict(rijen_server="", rijen_eigen=rij("U-005", "DB-06"), noemt="U-005")),
+            ("project: U-PP-005 met het bewijs in de rij telt", False, dict(rijen_server="", rijen_eigen=rij("U-PP-005", "DB-01 voor x, bewijs `bewijs/2026-12-01-abc.md`"), noemt="U-PP-005")),
+            ("project: U-PP-005 staand telt", False, dict(rijen_server="", rijen_eigen=rij("U-PP-005", "DB-01; staande uitzondering per repo voor `~/proeflijn`"), noemt="U-PP-005")),
+            ("project: U-PP-005 voor een andere branch blijft open", True, dict(rijen_server="", rijen_eigen=rij("U-PP-005", "DB-01 voor branch `feature/ander`"), noemt="U-PP-005")),
+            ("project: U-PP-005 met bewijs van een ander project blijft open", True, dict(rijen_server="", rijen_eigen=rij("U-PP-005", "DB-01 voor `ander/bewijs/2026-12-01-abc.md`"), noemt="U-PP-005"))):
+        uit = is_open(**args)
+        toets(naam, uit == verwacht_open, "open=%s" % uit)
+    # in een repo die zelf het project is, is de naam die van de hoofdcheckout, ook in een worktree
+    wt = Path(tmp) / "register-wt"
+    subprocess.run(["git", "-C", str(thuis), "worktree", "add", "-q", "-b", "feature/wt", str(wt)], check=True, capture_output=True)
+    toets("register: de projectnaam in een worktree", lib._projectnaam(wt) == "register-thuis", lib._projectnaam(wt))
+    bytes_map = os.path.join(os.fsencode(str(thuis)), b"map-\xe9")
+    os.mkdir(bytes_map)
+    toets("register: een pad dat geen UTF-8 is geeft geen fout", lib._projectnaam(os.fsdecode(bytes_map)) is not None)
+    kaal = Path(tmp) / "kaal.git"
+    subprocess.run(["git", "clone", "-q", "--bare", str(thuis), str(kaal)], check=True, capture_output=True)
+    subprocess.run(["git", "-C", str(kaal), "worktree", "add", "-q", "-b", "feature/kaal", str(Path(tmp) / "kaal-wt")], check=True, capture_output=True)
+    toets("register: een worktree van een bare repo heeft geen naam", lib._projectnaam(Path(tmp) / "kaal-wt") is None, lib._projectnaam(Path(tmp) / "kaal-wt"))
+    os.environ["GIT_DIR"] = str(thuis / ".git")
+    toets("register: GIT_DIR verandert de plek niet", lib._projectnaam(Path(tmp)) is None, lib._projectnaam(Path(tmp)))
+    del os.environ["GIT_DIR"]
+    oud, lib.REGISTER = lib.REGISTER, server
+    try:
+        server.write_text(rij(L, BEW))
+        subprocess.run(["git", "-C", str(thuis), "checkout", "-q", "-B", "master"], check=True, capture_output=True)
+        (thuis / "bewijs").mkdir()
+        toets("register: als het register van het project dat van de server is, wordt het een keer gelezen",
+              lib.lees_uitzonderingen(thuis, thuis / "bewijs" / "2026-12-01-abc.md").get(L, {}).get("geldig") is False)
+        server.write_text(rij(L, BEW.replace("Bewijs `proeflijn/", "Bewijs `")))
+        toets("register: en het telt dan als register van de server, dus zonder projectnaam blijft open",
+              lib.lees_uitzonderingen(thuis, thuis / "bewijs" / "2026-12-01-abc.md")[L]["geldig"] is False)
+        server.write_text(rij(L, BEW.replace("proeflijn/", "register-thuis/")))
+        toets("register: en met de projectnaam telt het", lib.lees_uitzonderingen(thuis, thuis / "bewijs" / "2026-12-01-abc.md")[L]["geldig"] is True)
+        server.write_text(rij(L, STAAND))
+        toets("register: buiten git telt het register van de server niet", lib.lees_uitzonderingen(Path(tmp) / "los-proeflijn", bewijs)[L]["geldig"] is False)
+        begin = time.process_time()
+        for x in ("(" * 20000 + ")" * 20000, "(" * 40000, " " * 40000, "`a` en " * 8000, "DB-01, " * 6000):
+            lib._geldt_hier("DB-01 voor x " + x, True, "proeflijn", bewijs, "feature/x")
+        toets("register: een heel lange cel kost geen tijd", time.process_time() - begin < 2)
+        toets("haakjes: gesloten weg, open blijft", lib._zonder_haakjes("a (b (c) d) e (f ) g) h") == "a e g) h", lib._zonder_haakjes("a (b (c) d) e (f ) g) h"))
+        server.write_text("".join(rij("U-PROEF-%03d" % i, BEW) for i in range(50)))
+        echte, keren = lib._projectnaam, []
+        lib._projectnaam = lambda root: keren.append(root)
+        lib.lees_uitzonderingen(proj, bewijs)
+        lib._projectnaam = echte
+        toets("register: git wordt één keer gevraagd, ook als het geen naam geeft", len(keren) == 1, len(keren))
+        lus = Path(tmp) / "lus.md"
+        lus.symlink_to(lus)
+        lib.REGISTER = lus
+        toets("register: een symlinklus als register geeft geen fout", lib.lees_uitzonderingen(proj, bewijs) is not None)
+        lib.REGISTER = server
+        eigen.write_text("")
+        server.chmod(0)
+        toets("register: een onleesbaar register geeft geen uitzondering en geen fout", lib.lees_uitzonderingen(proj, bewijs) == {})
+    finally:
+        server.chmod(0o600)
+        lib.REGISTER = oud
+    for omgeving, verwacht in ((dict(DICHT_REGISTER="/proef/r.md"), "/proef/r.md"), (dict(HOME="/proef/thuis"), "/proef/thuis/docs/uitzonderingen.md")):
+        env = {k: v for k, v in os.environ.items() if k != "DICHT_REGISTER"}
+        r = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import dicht_lib; print(dicht_lib.REGISTER)" % HIER],
+                           capture_output=True, text=True, env=dict(env, **omgeving))
+        toets("register: de plek van het register (%s)" % ", ".join(omgeving), r.stdout.strip() == verwacht, r.stdout + r.stderr)
+    toets("register: buiten git geen naam en geen branch", lib._projectnaam(Path(tmp)) is None, lib._projectnaam(Path(tmp)))
+
+
+def toets_herkomst(tmp):
+    """De vormen "alleen voor branch", "voor de hele repo" en een gekozen verloopdatum met tekst erachter (besluit van Marketing Maatwerk
+    01-12-2026), per nummervorm, en wat daarbij open blijft."""
+    import dicht_lib as lib
+    proj = Path(tmp) / "herkomst"
+    (proj / "bewijs").mkdir(parents=True)
+    (proj / "docs").mkdir()
+    server = Path(tmp) / "herkomst-register.md"
+    server.write_text("")
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(proj), "-c", "user.name=p", "-c", "user.email=p@example.invalid", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(naam):
+        git("commit", "-q", "--allow-empty", "-m", naam)
+        return git("rev-parse", "HEAD")
+    git("init", "-q", "-b", "main")
+    begin = commit("begin")
+    git("checkout", "-q", "-b", "feature/a")
+    op_a = commit("a")
+    git("checkout", "-q", "-b", "feature/stapel")
+    op_stapel = commit("stapel")
+    git("checkout", "-q", "main")
+    git("merge", "-q", "--no-ff", "-m", "Merge feature/a: x (akkoord van Marketing Maatwerk)", "feature/a")
+    git("checkout", "-q", "-b", "feature/vaag", "main")
+    op_vaag = commit("vaag")
+    git("checkout", "-q", "main")
+    git("merge", "-q", "--no-ff", "-m", "samenvoegen", "feature/vaag")
+    op_main = commit("direct op main")
+    git("checkout", "-q", "-b", "feature/los", "main")
+    op_los = commit("los")
+    git("checkout", "-q", "-b", "feature/weg", "main")
+    op_weg = commit("weg")
+    git("checkout", "-q", "-b", "feature/opweg")
+    commit("op weg")
+    git("branch", "-q", "-D", "feature/weg")
+    git("checkout", "-q", "-b", "feature/mee", "main")
+    git("merge", "-q", "--no-ff", "-m", "Merge feature/los", "feature/los")
+    git("checkout", "-q", "-b", "feature/terug", "main")
+    op_terug = commit("terug")
+    git("reset", "-q", "--hard", "main")
+    git("checkout", "-q", "-b", "feature/top")
+    commit("top")
+    bewijs = proj / "bewijs" / "2026-12-01-abc.md"
+    morgen = (datetime.date.today() + datetime.timedelta(days=30)).isoformat()
+    later = (datetime.date.today() + datetime.timedelta(days=400)).isoformat()
+    gisteren = (datetime.date.today() - datetime.timedelta(days=1)).isoformat()
+    TAK = "DB-01, alleen voor branch `%s` (registrar; bewijs in `bewijs/`)"
+
+    def is_open(cel, com, nu="main", uid="U-TEST-093", noemt=None, verloopt=morgen, door="Marketing Maatwerk (akkoord)", regel="DB-01", in_server=False):
+        git("checkout", "-q", nu)
+        bewijs.write_text("---\ncommit: %s\n---\n" % com if com is not None else "---\n---\n")
+        rij = "| %s | %s | 2026-12-01 | %s | proef | %s | geen |\n" % (uid, cel, door, verloopt)
+        (proj / "docs" / "uitzonderingen.md").write_text("" if in_server else rij)
+        server.write_text(rij if in_server else "")
+        oud, lib.REGISTER = lib.REGISTER, server
+        try:
+            return lib._open(regel, {regel: ("uitzondering", noemt or "Marketing Maatwerk: %s, verloopt" % uid)}, lib.lees_uitzonderingen(proj, bewijs)) is not None
+        finally:
+            lib.REGISTER = oud
+    HEEL = "DB-01, voor de hele repo `herkomst`; vervangt U-TEST-078. Alleen de basis van bestaande meldingen; een nieuwe valt er niet onder"
+    kies = morgen + " (gekozen door Marketing Maatwerk; langer dan 90 dagen); taak op " + later
+    for naam, verwacht, args in (
+            ("branch: gemerged met de branchnaam in het onderwerp telt", False, dict(cel=TAK % "feature/a", com=op_a)),
+            ("branch: korte commit telt", False, dict(cel=TAK % "feature/a", com=op_a[:8])),
+            ("branch: in het register van de server met het project telt", False, dict(cel=TAK.replace("registrar", "`herkomst/`") % "feature/a", com=op_a, in_server=True)),
+            ("branch: in het register van de server zonder het project blijft open", True, dict(cel=TAK % "feature/a", com=op_a, in_server=True)),
+            ("branch: nog niet gemerged, wel de huidige branch telt", False, dict(cel=TAK % "feature/los", com=op_los, nu="feature/los")),
+            ("branch: nog niet gemerged en een andere huidige branch blijft open", True, dict(cel=TAK % "feature/los", com=op_los)),
+            ("branch: een andere branch blijft open", True, dict(cel=TAK % "feature/b", com=op_a)),
+            ("branch: een langere branchnaam blijft open", True, dict(cel=TAK % "feature/a-2", com=op_a)),
+            ("branch: een kortere branchnaam blijft open", True, dict(cel=TAK % "feature/", com=op_a)),
+            ("branch: op de huidige branch, commit van de onderliggende branch blijft open", True, dict(cel=TAK % "feature/stapel", com=op_a, nu="feature/stapel")),
+            ("branch: op een branch, eigen commit boven de onderliggende telt", False, dict(cel=TAK % "feature/stapel", com=op_stapel, nu="feature/stapel")),
+            ("branch: gestapeld, de commit van de branch eronder blijft open", True, dict(cel=TAK % "feature/top", com=op_los, nu="feature/top")),
+            ("branch: gestapeld op een verwijderde branch blijft open", True, dict(cel=TAK % "feature/opweg", com=op_weg, nu="feature/opweg")),
+            ("branch: een branch die er in is gemerged blijft open", True, dict(cel=TAK % "feature/mee", com=op_los, nu="feature/mee")),
+            ("branch: een teruggedraaide commit blijft open", True, dict(cel=TAK % "feature/terug", com=op_terug, nu="feature/terug")),
+            *[("branch: %s blijft open" % z, True, dict(cel=TAK % "feature/a" + z, com=op_a)) for z in (
+                ", commit 1111111", " (commits 1111111 en 2222222)", ". Geldt niet voor `services/x`", " in `crm/`", ", tot de evaluatie van 15-11-2026", " (uitsluitend voor x)", " (geen migraties)", " (tot de evaluatie van 15-11)", ". Alleen het filter")],
+            *[("repo: %s blijft open" % z, True, dict(cel="DB-01, voor de hele repo `herkomst`" + z, com=op_main)) for z in (
+                ", tot de evaluatie van 15-11-2026", " (niet voor migraties)", " (geen migraties)", ", uitsluitend voor x", ", mits x", ", vanaf 2027-01-01", ". Niet de migraties", ". Behalve x", ". Migraties vallen er niet onder", ". Zolang x loopt", ". Alleen voor de testlijn", "; vervangt U-TEST-078, niet voor x", ". Geldt niet voor x")],
+            ("repo: voorstel voor de hele repo blijft open", True, dict(cel="DB-01, voorstel voor de hele repo `herkomst`", com=op_main)),
+            *[("door: %s blijft open" % z, True, dict(cel=TAK % "feature/a", com=op_a, door=z)) for z in ("niet door Marketing Maatwerk", "afgewezen door Marketing Maatwerk", "nog te bevestigen door Marketing Maatwerk", "Marketing Maatwerk, nog te bevestigen", "eigen beheersessie namens Marketing Maatwerk", "Marketing Maatwerk: nee", "Marketing Maatwerk (afgewezen)")],
+            *[("datum: gekozen door Marketing Maatwerk, %s blijft open" % z, True, dict(cel=HEEL, com=op_main, verloopt=morgen + " (gekozen door Marketing Maatwerk%s)" % z)) for z in (" nog te bevestigen", "; afgerond", "; ingekort tot overleg", "; stopt 15/11/2026")],
+            ("branch: direct op main blijft open", True, dict(cel=TAK % "main", com=op_main)),
+            ("branch: de begincommit blijft open", True, dict(cel=TAK % "feature/a", com=begin)),
+            ("branch: merge zonder branchnaam blijft open", True, dict(cel=TAK % "feature/vaag", com=op_vaag)),
+            ("branch: het onderwerp als branchnaam blijft open", True, dict(cel=TAK % "samenvoegen", com=op_vaag)),
+            ("branch: onbekende commit blijft open", True, dict(cel=TAK % "feature/a", com="deadbeef1")),
+            ("branch: geen commit in het bewijs blijft open", True, dict(cel=TAK % "feature/a", com=None)),
+            ("branch: commit met tekst erachter blijft open", True, dict(cel=TAK % "feature/a", com=op_a + " en meer")),
+            ("branch: een optie als commit blijft open", True, dict(cel=TAK % "feature/a", com="--all")),
+            ("branch: alleen voor het filter blijft open", True, dict(cel="DB-01, alleen voor branch `feature/a`, alleen voor het filter", com=op_a)),
+            ("branch: niet voor latere wijzigingen blijft open", True, dict(cel=TAK % "feature/a" + "; niet voor latere wijzigingen", com=op_a)),
+            ("branch: alleen voor de wijziging van branch is een andere vorm en blijft open", True, dict(cel="DB-01, alleen voor de wijziging van branch `feature/a`", com=op_a)),
+            ("branch: een branch zonder alleen voor blijft open", True, dict(cel="DB-01, voor de lijn (branch `feature/a`)", com=op_a)),
+            ("branch: een regel buiten de dekking blijft open", True, dict(cel=TAK % "feature/a", com=op_a, regel="AI-21")),
+            ("nummer: verlopen blijft open", True, dict(cel=TAK % "feature/a", com=op_a, verloopt=gisteren)),
+            ("nummer: onbekend nummer blijft open", True, dict(cel=TAK % "feature/a", com=op_a, noemt="Marketing Maatwerk: U-TEST-193, verloopt")),
+            ("nummer: niet door Marketing Maatwerk blijft open", True, dict(cel=TAK % "feature/a", com=op_a, door="eigen beheersessie")),
+            *[("nummer: vorm %s telt" % n, False, dict(cel=TAK % "feature/a", com=op_a, uid=n)) for n in ("U-VOORBEELD-075", "U-DEEL-OPEN-1", "U-H2PROEF-001", "U-TEST-085")],
+            *[("nummer: vorm %s blijft open" % n, True, dict(cel=TAK % "feature/a", com=op_a, uid=n)) for n in ("U-test-093", "U-TEST-93a", "U--093", "U-093-TEST")],
+            ("repo: voor de hele repo telt", False, dict(cel=HEEL, com=op_main)),
+            ("repo: met een schuine streep telt", False, dict(cel=HEEL.replace("herkomst`", "herkomst/`"), com=op_main)),
+            ("repo: de hele repo van een ander project blijft open", True, dict(cel=HEEL.replace("`herkomst`", "`anders`"), com=op_main)),
+            ("repo: niet staand voor de hele repo blijft open", True, dict(cel="DB-01 voor x. Niet staand voor de hele repo `herkomst`", com=op_main)),
+            ("repo: een map in de repo blijft open", True, dict(cel=HEEL.replace("`herkomst`", "`herkomst/x`"), com=op_main)),
+            ("datum: gekozen door Marketing Maatwerk telt", False, dict(cel=HEEL, com=op_main, verloopt=kies)),
+            ("datum: de vroegste datum in de cel telt", True, dict(cel=HEEL, com=op_main, verloopt=kies.replace(later, gisteren))),
+            ("datum: de datum zelf verlopen blijft open", True, dict(cel=HEEL, com=op_main, verloopt=kies.replace(morgen, gisteren))),
+            ("datum: andersom geschreven vroegere datum telt mee", True, dict(cel=HEEL, com=op_main, verloopt=kies + " en 01-11-2026")),
+            *[("datum: %s blijft open" % z, True, dict(cel=HEEL, com=op_main, verloopt=morgen + z)) for z in (
+                " (datum gekozen door een ander, niet door Marketing Maatwerk)", " (gekozen door Marketing Maatwerk); gesloten op 30-11", " (einde, besluit van Marketing Maatwerk)", "; gekozen door Marketing Maatwerk",
+                " (gekozen door Marketing Maatwerk, niet door de bouwsessie)", " (gekozen door de bouwsessie)", " (gekozen door Marketing Maatwerk); verlopen")],
+            ("datum: geen datum vooraan blijft open", True, dict(cel=HEEL, com=op_main, verloopt="tot " + kies))):
+        uit = is_open(**args)
+        toets(naam, uit is verwacht, args)
+    git("checkout", "-q", "feature/los")
+    bewijs.write_text("commit: %s\n" % op_los)
+    echte = lib._git
+    toets("branch: zonder git-fout is het de branch", lib._branch_van(proj, bewijs) == "feature/los")
+    git("checkout", "-q", "feature/a")
+    git("checkout", "-q", "feature/los")
+    bewijs.write_text("commit: %s\n" % op_a)
+    for stuk in ("--ancestry-path", "rev-list"):
+        for leeg in ("", None):
+            lib._git = lambda root, *args: leeg if stuk in args else echte(root, *args)
+            toets("branch: gemerged werk van een ander wordt bij een git-fout niet van deze branch (%s)" % stuk, lib._branch_van(proj, bewijs) is None)
+            lib._git = echte
+    for com in (op_los, op_a):
+        for stuk in ("for-each-ref", "rev-parse", "--first-parent", "--ancestry-path", "symbolic-ref", "-g", "--contains", "-1"):
+            bewijs.write_text("commit: %s\n" % com)
+            git("checkout", "-q", "feature/los" if com == op_los else "feature/a")
+            lib._git = lambda root, *args: None if stuk in args else echte(root, *args)
+            toets("branch: git-fout op %s is nooit een andere branch" % stuk, lib._branch_van(proj, bewijs) in (None, "feature/los" if com == op_los else "feature/a"))
+            lib._git = lambda root, *args: "" if stuk in args else echte(root, *args)
+            toets("branch: lege uitvoer op %s is nooit een andere branch" % stuk, lib._branch_van(proj, bewijs) in (None, "feature/los" if com == op_los else "feature/a"))
+            lib._git = echte
+    git("checkout", "-q", "feature/los")
+    bewijs.unlink()
+    toets("branch: een verdwenen bewijsbestand geeft geen fout", lib._branch_van(proj, bewijs) is None)
+    git("branch", "master", "main")
+    bewijs.write_text("commit: %s\n" % op_a)
+    toets("branch: main en master allebei is twijfel", lib._branch_van(proj, bewijs) is None)
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dicht-hooktest-", dir="/tmp")
     os.environ["DICHT_GITLEAKS_BIN"] = os.path.join(tmp, "geen-gitleaks")  # een echte binary mag de proef niet veranderen
+    os.environ["DICHT_REGISTER"] = os.path.join(tmp, "geen-register.md")  # het echte register mag de proef niet veranderen
     try:
+        toets_register(tmp)
+        toets_herkomst(tmp)
         proj = os.path.join(tmp, "proj")
         os.makedirs(os.path.join(proj, ".dicht"))
         os.makedirs(os.path.join(proj, "bewijs"))
@@ -171,6 +524,17 @@ def main():
         toets("stop blokkeert een verlopen uitzondering", blok(stop("Klaar.")))
         open(os.path.join(proj, "docs", "uitzonderingen.md"), "w").write(kop + "| U-001 | %s | 2026-10-04 | Marketing Maatwerk |  | %s | geen |\n" % (hard[-1], morgen))
         toets("stop blokkeert een uitzondering zonder reden", blok(stop("Klaar.")))
+        mooi = "| U-PP-001 | %s voor x. Bewijs `bewijs/%s` | 2026-10-04 | Marketing Maatwerk | proef | %s | geen |\n"
+        bew = lib.nieuwste_bewijs(Path(proj)).name
+        bewijsrijen = open(os.path.join(proj, "bewijs", bew)).read()
+        open(os.path.join(proj, "bewijs", bew), "w").write(bewijsrijen.replace("U-001", "U-PP-001"))
+        open(os.path.join(proj, "docs", "uitzonderingen.md"), "w").write(kop + mooi % (hard[-1], bew, morgen))
+        toets("stop blokkeert een uitzondering met een tussendeel als git het project niet kent", blok(stop("Klaar.")))
+        subprocess.run(["git", "init", "-q", proj], check=True, capture_output=True)
+        toets("stop laat door met een geldige uitzondering met een tussendeel", stop("Klaar.") == "")
+        open(os.path.join(proj, "docs", "uitzonderingen.md"), "w").write(kop + mooi % (hard[-1], "ander.md", morgen))
+        toets("stop blokkeert een uitzondering met een tussendeel voor ander bewijs", blok(stop("Klaar.")))
+        open(os.path.join(proj, "bewijs", bew), "w").write(bewijsrijen)
 
         # --- noodrem ---
         hook("prompt_overrule.py", {"cwd": proj, "session_id": "s1", "prompt": "gewone vraag over DICHT OVERRULE: nee"})
@@ -283,6 +647,143 @@ def main():
                   blok(stopl("KLAAR: af.", sessielog("write-json", [("Write", {"file_path": os.path.join(pa, "config.json")})]))))
             toets("stop telt een json in bewijs/ niet als code",
                   stopl("KLAAR: af.", sessielog("bewijs-json", [("Write", {"file_path": os.path.join(pa, "bewijs", "uitvoer.json")})])) == "")
+            # --- gegevensbestanden (besluit van Marketing Maatwerk 30-11-2026): per Edit, alleen tekst in een veld uit de lijst ---
+            gt, gthuis = os.path.join(st, "gtools"), os.path.realpath(os.path.join(st, "gthuis"))
+            gp = os.path.join(gthuis, "proj")
+            os.makedirs(gt)
+            for m in (".dicht", "bewijs", "plan", "src"):
+                os.makedirs(os.path.join(gp, m))
+            open(os.path.join(gp, ".dicht", "project"), "w").write("type: mcp\n")
+            open(os.path.join(gp, "package.json"), "w").write("{}")  # een bouwproject: daarbuiten is json vrij
+            for f in ("regels_voor_wijziging.py", "wijziging-patronen.tsv"):
+                shutil.copy(os.path.join(HIER, "..", "tools", f), gt)
+            glijst = os.path.join(gt, "gegevensbestanden.py")
+            open(glijst, "w").write('GEGEVENSBESTANDEN = {"proj/plan/plan.json": ("stand", "review")}\n')
+            plan, ander = os.path.join(gp, "plan", "plan.json"), os.path.join(gp, "plan", "ander.json")
+            basis = json.dumps({"onderneming": "Testbedrijf", "stand": "Het loopt goed.", "review": "Het loopt. Week 1 af.", "titel": "Een doel",
+                                "url": "https://voorbeeld.nl/a", "documenten": [{"titel": "Stuk", "bestand": "map/a.pdf"}], "uren": 4,
+                                "leeg": None}, indent=2)
+            for f in (plan, ander):
+                open(f, "w").write(basis)
+            schakel = os.path.join(gthuis, "koppeling.json")
+            os.symlink(plan, schakel)
+            omg = {k: os.environ.get(k) for k in ("DICHT_TOOLS", "DICHT_THUIS")}
+            os.environ["DICHT_TOOLS"], os.environ["DICHT_THUIS"] = gt, gthuis
+            try:
+                geen_skill = sessielog("gegevens-leeg", [], cwd=gp)
+
+                def gpre(oud, nieuw, pad=plan, tool="Edit", **extra):
+                    u = hook("pretool_verplicht.py", {"hook_event_name": "PreToolUse", "tool_name": tool, "cwd": gp, "transcript_path": geen_skill,
+                                                      "tool_input": dict({"file_path": pad, "old_string": oud, "new_string": nieuw}, **extra)})[1]
+                    return u["hookSpecificOutput"]["permissionDecision"] if isinstance(u, dict) and "hookSpecificOutput" in u else "door"
+
+                def patch(oud, nieuw):
+                    return {"structuredPatch": [{"lines": [" {"] + ["-" + r for r in oud] + ["+" + r for r in nieuw] + [" }"]}], "replaceAll": False, "filePath": plan}
+                tekstpatch = patch(['  "stand": "Het loopt goed.",'], ['  "stand": "Het loopt heel goed.",'])
+
+                def gstop(uitkomsten, extra=(), herhaal=False):
+                    """Een sessie met een Edit op plan.json per uitkomst; (uitkomst, is_error)."""
+                    naam = "gegevens-%d" % len(os.listdir(st))
+                    log = sessielog(naam, [], cwd=gp)
+                    with open(log, "a") as f:
+                        for i, (uit, fout) in enumerate(uitkomsten):
+                            f.write(json.dumps({"type": "assistant", "cwd": gp, "message": {"role": "assistant", "content": [
+                                {"type": "tool_use", "id": "g%d" % i, "name": "Edit", "input": {"file_path": plan}}]}}) + "\n")
+                            f.write(json.dumps({"type": "user", "toolUseResult": uit, "message": {"role": "user", "content": [
+                                {"type": "tool_result", "tool_use_id": "g%d" % i, "is_error": fout}]}}) + "\n")
+                        if herhaal:  # het log herhaalt een reeks aanroepen na de uitkomsten (gemeten 30-11-2026)
+                            f.write(json.dumps({"type": "assistant", "cwd": gp, "message": {"role": "assistant", "content": [
+                                {"type": "tool_use", "id": "g%d" % i, "name": "Edit", "input": {"file_path": plan}} for i in range(len(uitkomsten))]}}) + "\n")
+                        for t, inp in extra:
+                            f.write(json.dumps({"type": "assistant", "cwd": gp, "message": {"role": "assistant", "content": [
+                                {"type": "tool_use", "id": "x", "name": t, "input": inp}]}}) + "\n")
+                    return stopl("KLAAR: af.", log, cwd=gp)
+
+                toets("gegevens: gewone tekst in een veld uit de lijst mag zonder skill", gpre("loopt goed", "loopt heel goed") == "door")
+                toets("gegevens: via een symlink telt het echte pad", gpre("loopt goed", "loopt heel goed", pad=schakel) == "door")
+                for naam, o, n, kw in (
+                        ("een ander bestand", "loopt goed", "loopt heel goed", {"pad": ander}),
+                        ("een titel", "Een doel", "Een ander doel", {}),
+                        ("een link", "voorbeeld.nl/a", "voorbeeld.nl/b", {}),
+                        ("een documentpad", "map/a", "map/b", {}),
+                        ("een documenttitel", "Stuk", "Ander stuk", {}),
+                        ("een getal", '"uren": 4', '"uren": 5', {}),
+                        ("null wordt tekst", '"leeg": null', '"leeg": "x"', {}),
+                        ("een veldnaam", '"stand":', '"stand2":', {}),
+                        ("een veldnaam zonder aanhalingstekens in de bewerking", "review", "stand", {}),
+                        ("een nieuw veld", '"stand": "Het loopt goed.",', '"stand": "Het loopt goed.", "x": 1,', {}),
+                        ("een nieuwe regel", '"stand": "Het loopt goed.",', '"stand": "Het loopt goed.",\n  "x": "y",', {}),
+                        ("een weggehaalde regel", '  "stand": "Het loopt goed.",\n', "", {}),
+                        ("html in tekst", "loopt goed", "loopt <b>goed", {}),
+                        ("html met een JSON-escape", "loopt goed", "loopt \\u003cscript", {}),
+                        ("een link in tekst", "loopt goed", "zie https://voorbeeld.nl", {}),
+                        ("javascript: in tekst", "loopt goed", "javascript:alert(1)", {}),
+                        ("ongeldige JSON", "Het loopt goed.", 'Het "loopt" goed.', {}),
+                        ("tekst en een titel samen", 'Week 1 af.",\n  "titel": "Een doel', 'Week 2 af.",\n  "titel": "X', {}),
+                        ("een tekst die vaker voorkomt", "Het loopt", "Het loopt nu", {}),
+                        ("replace_all", "loopt goed", "loopt heel goed", {"replace_all": True}),
+                        ("Write", "", "", {"tool": "Write", "content": basis}),
+                        ("MultiEdit", "", "", {"tool": "MultiEdit"})):
+                    toets("gegevens: blijft code: %s" % naam, gpre(o, n, **kw) == "deny")
+                toets("gegevens: stop laat een tekstbewerking door zonder bewijs", gstop([(tekstpatch, False)]) == "")
+                toets("gegevens: stop laat meerdere tekstbewerkingen door", gstop([(tekstpatch, False), (patch(['  "review": "a b",'], ['  "review": "a c",']), False)]) == "")
+                toets("gegevens: stop telt een mislukte bewerking niet", gstop([("Error: niet gevonden", True), (tekstpatch, False)]) == "")
+                for naam, uit in (("een titel", patch(['  "titel": "a",'], ['  "titel": "b",'])),
+                                  ("een link", patch(['  "url": "https://a.nl",'], ['  "url": "https://b.nl",'])),
+                                  ("een nieuwe regel", patch(['  "stand": "a",'], ['  "stand": "a",', '  "stand": "b",'])),
+                                  ("replaceAll", dict(tekstpatch, replaceAll=True)),
+                                  ("een uitkomst van een ander bestand", dict(tekstpatch, filePath=ander)),
+                                  ("geen patch", {"structuredPatch": []}), ("geen uitkomst", None), ("een tekst als uitkomst", "ok"),
+                                  ("een kapotte patch", {"structuredPatch": [{"lines": "x"}]})):
+                    toets("gegevens: stop blokkeert: %s" % naam, blok(gstop([(uit, False)])))
+                toets("gegevens: stop blokkeert als één van twee bewerkingen geen tekst is", blok(gstop([(tekstpatch, False), (patch(['  "titel": "a",'], ['  "titel": "b",']), False)])))
+                toets("gegevens: code lift niet mee: tekstbewerking plus bouw.py blokkeert",
+                      blok(gstop([(tekstpatch, False)], [("Edit", {"file_path": os.path.join(gp, "src", "bouw.py")})])))
+                toets("gegevens: code lift niet mee: tekstbewerking plus een json blokkeert", blok(gstop([(tekstpatch, False)], [("Edit", {"file_path": ander})])))
+                toets("gegevens: stop laat een herhaalde aanroep in het log door", gstop([(tekstpatch, False), ("Error: geweigerd", True)], herhaal=True) == "")
+                toets("gegevens: stop blokkeert een herhaalde aanroep zonder goede uitkomst", blok(gstop([(None, False)], herhaal=True)))
+                def glos(*regels, subagent=False):
+                    """Een sessie met losse logregels: ("a", id, invoer) een Edit, ("u", [ids], uitkomst) een logregel met uitkomsten."""
+                    log = doel = sessielog("gegevens-los-%d" % len(os.listdir(st)), [], cwd=gp)
+                    if subagent:
+                        doel = os.path.join(os.path.splitext(log)[0], "subagents", "agent-1.jsonl")
+                        os.makedirs(os.path.dirname(doel))
+                    with open(doel, "a") as f:
+                        for soort, wie, wat in regels:
+                            inhoud = [{"type": "tool_use", "id": wie, "name": "Edit", "input": dict({"file_path": plan}, **wat)}] if soort == "a" else [
+                                {"type": "tool_result", "tool_use_id": i, "is_error": wat == "Error"} for i in wie]
+                            f.write(json.dumps({"cwd": gp, "toolUseResult": wat if soort == "u" else None,
+                                                "message": {"role": "assistant" if soort == "a" else "user", "content": inhoud}}) + "\n")
+                    return stopl("KLAAR: af.", log, cwd=gp)
+
+                x, y = {"old_string": "a", "new_string": "b"}, {"old_string": "c", "new_string": "d"}
+                toets("gegevens: stop laat een tekstbewerking met losse logregels door", glos(("a", "p", x), ("u", ["p"], tekstpatch)) == "")
+                toets("gegevens: stop laat een tekstbewerking van een subagent door", glos(("a", "p", x), ("u", ["p"], tekstpatch), subagent=True) == "")
+                toets("gegevens: stop blokkeert een bewerking van een subagent die geen tekst is",
+                      blok(glos(("a", "p", x), ("u", ["p"], patch(['  "titel": "a",'], ['  "titel": "b",'])), subagent=True)))
+                toets("gegevens: stop blokkeert twee uitkomsten in één logregel", blok(glos(("a", "p", x), ("a", "q", y), ("u", ["p", "q"], tekstpatch))))
+                toets("gegevens: stop telt twee geweigerde bewerkingen in één logregel niet", glos(("a", "p", x), ("a", "q", y), ("u", ["p", "q"], "Error")) == "")
+                toets("gegevens: stop laat een herhaalde aanroep door die alleen replace_all: false mist",
+                      glos(("a", "p", dict(x, replace_all=False)), ("u", ["p"], tekstpatch), ("a", "p", x)) == "")
+                toets("gegevens: stop blokkeert een bekend id met replace_all", blok(glos(("a", "p", x), ("u", ["p"], tekstpatch), ("a", "p", dict(x, replace_all=True)))))
+                toets("gegevens: stop blokkeert een bekend id met een andere invoer", blok(glos(("a", "p", x), ("u", ["p"], tekstpatch), ("a", "p", y))))
+                toets("gegevens: stop blokkeert een uitkomst vóór de aanroep", blok(glos(("u", ["p"], tekstpatch), ("a", "p", x))))
+                toets("gegevens: stop blokkeert een id dat geen tekst is", blok(glos(("a", ["p"], x), ("u", [["p"]], tekstpatch))))
+                toets("gegevens: stop valt niet om op een uitkomst-id dat geen tekst is", blok(glos(("a", "p", x), ("u", [["p"]], tekstpatch))))
+                toets("gegevens: een oude tekst die geen tekst is, blijft code", gpre(["loopt goed"], "loopt heel goed") == "deny")
+                toets("gegevens: stop blokkeert Write op het gegevensbestand", blok(gstop([], [("Write", {"file_path": plan})])))
+                open(glijst, "w").write("GEGEVENSBESTANDEN = {kapot\n")
+                toets("gegevens: een kapotte lijst geeft geen vrijstelling", gpre("loopt goed", "loopt heel goed") == "deny" and blok(gstop([(tekstpatch, False)])))
+                open(glijst, "w").write('GEGEVENSBESTANDEN = {"proj/src/x.py": ("stand",)}\n')
+                open(os.path.join(gp, "src", "x.py"), "w").write(basis)
+                toets("gegevens: alleen .json kan op de lijst", gpre("loopt goed", "loopt heel goed", pad=os.path.join(gp, "src", "x.py")) == "deny")
+                os.remove(glijst)
+                toets("gegevens: zonder lijst geen vrijstelling", gpre("loopt goed", "loopt heel goed") == "deny")
+            finally:
+                for k, v in omg.items():
+                    os.environ.pop(k, None)
+                    if v is not None:
+                        os.environ[k] = v
             raar = sessielog("raar", [("Edit", {"file_path": os.path.join(pa, "r.py")})])
             inhoud = open(raar).read()
             open(raar, "w").write('["tool_use"]\n' + json.dumps({"type": "assistant", "message": {"role": "assistant", "content": [
@@ -296,6 +797,86 @@ def main():
             u = hook("stop_bewijs.py", {"cwd": pa, "session_id": "s9", "last_assistant_message": "KLAAR: af.", "stop_hook_active": False})[1]
             toets("stop zonder transcript_path toetst de cwd, zoals voor 17-10", blok(u), u)
             toets("stop laat door buiten een .dicht-project zonder sessielog", stopl("KLAAR: af.", "", cwd=los) == "")
+
+            # --- globaal (besluit van Marketing Maatwerk 23-11-2026: breder zetten): schakelaar terug en geen dubbele aanroep ---
+            thuis = os.path.join(st, "thuis")
+            os.makedirs(os.path.join(thuis, ".claude"))
+            schakelaar = os.path.join(thuis, ".claude", "dicht-stop-breed-uit")
+
+            def gl(script, invoer, globaal=True):
+                r = subprocess.run([sys.executable, os.path.join(HIER, script)] + (["globaal"] if globaal else []),
+                                   input=json.dumps(invoer), capture_output=True, text=True, timeout=20,
+                                   env=dict(os.environ, DICHT_THUIS=thuis))
+                uit = r.stdout.strip()
+                return json.loads(uit) if uit.startswith("{") else uit
+
+            def stopg(log, cwd=los, globaal=True, sessie="g1"):
+                return gl("stop_bewijs.py", {"cwd": cwd, "session_id": sessie, "transcript_path": log,
+                                             "last_assistant_message": "KLAAR: af.", "stop_hook_active": False}, globaal)
+            vanuit_los = sessielog("g-los", [("Edit", {"file_path": os.path.join(pa, "src", "g.ts")})], cwd=los)
+            u = stopg(vanuit_los)
+            toets("globaal: sessie gestart buiten een project die code schreef in een project blokkeert", blok(u) and pa in u["reason"], u)
+            toets("globaal: sessie zonder code laat door", stopg(sessielog("g-leeg", [("Read", {"file_path": "/etc/hosts"})], cwd=los)) == "")
+            open(schakelaar, "w").close()
+            toets("globaal: schakelaar dicht-stop-breed-uit laat de globale aanroep door", stopg(vanuit_los) == "")
+            toets("globaal: de schakelaar raakt de hook per project niet", blok(stopg(vanuit_los, globaal=False)))
+            os.remove(schakelaar)
+            # De globale instellingen zelf (~/.claude/settings.json) zijn geen hook per project, ook niet als de sessie in ~
+            # start (gemeten na het live zetten 23-11: elke sessie vanuit ~ werd overgeslagen).
+            open(os.path.join(thuis, ".claude", "settings.json"), "w").write('{"hooks": {"Stop": [{"hooks": [{"args": ["/x/stop_bewijs.py", "globaal"]}]}]}}')
+            vanuit_thuis = sessielog("g-thuis", [("Edit", {"file_path": os.path.join(pa, "src", "t.ts")})], cwd=thuis)
+            u = stopg(vanuit_thuis, cwd=thuis)
+            toets("globaal: sessie gestart in de thuismap telt de globale instellingen niet als hook per project", blok(u), u)
+            pc = os.path.join(st, "c")  # startmap met de hook per project, zoals drie gekoppelde mappen
+            os.makedirs(os.path.join(pc, ".dicht"))
+            os.makedirs(os.path.join(pc, ".claude"))
+            open(os.path.join(pc, ".dicht", "project"), "w").write("type: mcp\n")
+            open(os.path.join(pc, ".claude", "settings.local.json"), "w").write('{"hooks": {"Stop": [{"hooks": [{"args": ["/x/stop_bewijs.py"]}]}]}}')
+            vanuit_c = sessielog("g-c", [("Edit", {"file_path": os.path.join(pa, "src", "h.ts")})], cwd=pc)
+            toets("globaal: startmap met de hook per project geeft geen tweede aanroep", stopg(vanuit_c, cwd=pc) == "")
+            toets("globaal: in die startmap blokkeert de hook per project zelf", blok(stopg(vanuit_c, cwd=pc, globaal=False)))
+            toets("globaal: de startmap komt uit het sessielog, niet uit de cwd van nu", stopg(vanuit_c, cwd=los) == "")
+            wt = os.path.join(st, "c-worktree")  # git-worktree van c, zonder eigen .claude/
+            os.makedirs(wt)
+            open(os.path.join(wt, ".git"), "w").write("gitdir: %s/.git/worktrees/c-worktree\n" % pc)
+            vanuit_wt = sessielog("g-wt", [("Edit", {"file_path": os.path.join(pa, "src", "w.ts")})], cwd=wt)
+            toets("globaal: een worktree van een map met de hook per project geeft geen tweede aanroep", stopg(vanuit_wt, cwd=wt) == "")
+            sys.path.insert(0, HIER)
+            import dicht_lib
+            toets("globaal: zonder sessielog is de startmap de cwd",
+                  dicht_lib.startmap({"cwd": pc}) == pc and dicht_lib.startmap({"cwd": pc, "transcript_path": "/bestaat/niet"}) == pc)
+            # Geheugengrens (gemeten 23-11: beoordeel op een groot project tot 2,5 GB): boven 512 MB MemoryError, niet blokkeren.
+            r = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, %r); import stop_bewijs; stop_bewijs.begrens()\n"
+                                "try:\n    b = bytearray(1024 * 1024 * 1024)\n    print('geen grens')\nexcept MemoryError:\n    print('grens')" % HIER],
+                               capture_output=True, text=True, timeout=20)
+            toets("stop: het hookproces kan niet meer dan 512 MB nemen", r.stdout.strip() == "grens", r.stdout + r.stderr)
+            # Een grens op de adresruimte erven git en andere kindprocessen ook: git kon dan het pakbestand van de thuisrepo
+            # (4,4 GB) niet inlezen en de hook blokkeerde op "git diff mislukt" (gemeten 23-11). De grens hoort op de heap.
+            r = subprocess.run([sys.executable, "-c", "import sys, resource; sys.path.insert(0, %r); import stop_bewijs\n"
+                                "voor = resource.getrlimit(resource.RLIMIT_AS); stop_bewijs.begrens()\n"
+                                "print(resource.getrlimit(resource.RLIMIT_AS) == voor)" % HIER], capture_output=True, text=True, timeout=20)
+            toets("stop: de geheugengrens laat de adresruimte van git vrij", r.stdout.strip() == "True", r.stdout + r.stderr)
+            r = subprocess.run([sys.executable, "-c", "import sys, runpy; sys.path.insert(0, %r); import dicht_lib\n"
+                                "def zwaar(*a, **k):\n    return bytearray(1024 * 1024 * 1024)\n"
+                                "dicht_lib.beoordeel = zwaar\nsys.argv = ['stop_bewijs.py', 'globaal']\n"
+                                "runpy.run_path(%r, run_name='__main__')" % (HIER, os.path.join(HIER, "stop_bewijs.py"))],
+                               input=json.dumps({"cwd": los, "session_id": "g9", "transcript_path": vanuit_los, "last_assistant_message": "KLAAR: af."}),
+                               capture_output=True, text=True, timeout=20, env=dict(os.environ, DICHT_THUIS=thuis))
+            toets("stop: een te zware bewijstoets geeft een melding en blokkeert niet",
+                  r.returncode == 0 and "MemoryError" in r.stdout and "block" not in r.stdout, r.stdout + r.stderr)
+            # De noodrem buiten een project (open punt 17-10): vastgelegd in het project waar de sessie code schreef.
+            ov = os.path.join(pa, ".dicht", "overrules.log")
+            u = gl("prompt_overrule.py", {"cwd": los, "session_id": "g2", "transcript_path": vanuit_los, "prompt": "DICHT OVERRULE: proef globaal"})
+            toets("globaal: noodrem buiten een project komt in het project waar geschreven is",
+                  isinstance(u, dict) and os.path.isfile(ov) and "\tg2\t" in open(ov).read(), u)
+            u = stopg(vanuit_los, sessie="g2")
+            toets("globaal: na die noodrem laat de Stop-hook door met melding", isinstance(u, dict) and "overrule" in u.get("systemMessage", ""), u)
+            toets("globaal: noodrem zonder project en zonder code wordt genegeerd",
+                  "genegeerd" in str(gl("prompt_overrule.py", {"cwd": los, "session_id": "g3", "prompt": "DICHT OVERRULE: proef leeg"})))
+            open(schakelaar, "w").close()
+            gl("prompt_overrule.py", {"cwd": los, "session_id": "g4", "transcript_path": vanuit_los, "prompt": "DICHT OVERRULE: proef uit"})
+            toets("globaal: met de schakelaar uit legt de globale noodrem niets vast", "\tg4\t" not in open(ov).read())
+            os.remove(schakelaar)
             groot = os.path.join(st, "groot.jsonl")
             with open(groot, "w") as f:
                 f.writelines(json.dumps({"type": "assistant", "cwd": pa, "message": {"role": "assistant", "content": [
@@ -482,6 +1063,18 @@ def main():
         open(os.path.join(repo, "a.txt"), "w").write("gewone tekst\n")
         g("add", "a.txt")
         toets("pre-commit laat een schone commit door", g("commit", "-q", "-m", "schoon").returncode == 0)
+        poorten = os.path.join(repo, "poorten-buiten-git")
+        os.makedirs(poorten)
+        with open(os.path.join(poorten, "weiger"), "w") as f:
+            f.write("#!/bin/sh\nexit 1\n")
+        os.chmod(os.path.join(poorten, "weiger"), 0o755)
+        with open(os.path.join(repo, "poort.txt"), "w") as f:
+            f.write("x\n")
+        g("add", "poort.txt")
+        r = subprocess.run(["git", "-c", "user.name=proef", "-c", "user.email=proef@voorbeeld.nl", "commit", "-q", "-m", "poort"], cwd=repo, capture_output=True, text=True, env=dict(env, DICHT_POORTEN=poorten))
+        toets("pre-commit weigert als een eigen poort weigert (GIT-59)", r.returncode != 0 and "weiger" in r.stderr, r.stderr)
+        g("reset", "-q", "poort.txt")
+        os.remove(os.path.join(repo, "poort.txt"))
         sleutel = "wJalrXUtnFEMI" + "K7MDENGbPxRfiCY" + "EXAMPLEKEY12"[:12]
         open(os.path.join(repo, "conf.ini"), "w").write("aws_secret_access_key = %s\n" % sleutel)
         g("add", "conf.ini")
@@ -820,11 +1413,22 @@ def main():
         toets("settings: per project de Stop-hook en de noodrem, en de Stop-hook staat niet globaal",
               scripts(s["per_project"]) == {"stop_bewijs.py", "prompt_overrule.py"} and "Stop" in s["per_project"]["hooks"])
         toets("settings: elk genoemd script bestaat in hooks/", all(os.path.isfile(os.path.join(HIER, n)) for n in scripts(s["globaal"]) | scripts(s["per_project"])))
+        toets("settings: globaal_stop heeft dezelfde Stop-hook en noodrem als per project",
+              set(s["globaal_stop"]["hooks"]) == set(s["per_project"]["hooks"]) and scripts(s["globaal_stop"]) == scripts(s["per_project"]))
+        gst = [h for lijst in s["globaal_stop"]["hooks"].values() for item in lijst for h in item["hooks"]]
         # Een ontbrekend of kapot hookbestand mag nooit blokkeren: python3 geeft dan exitcode 2 en dat leest Claude Code als blokkeren.
         alle = [h for blok in ("globaal", "per_project") for lijst in s[blok]["hooks"].values() for item in lijst for h in item["hooks"]]
         toets("settings: elke hook start via dezelfde sh-regel met het pad als laatste argument",
               all(h["command"] == "sh" and h["args"][0] == "-c" and h["args"][1] == alle[0]["args"][1] and h["args"][-1].endswith(".py") for h in alle))
         start = lambda pad, invoer="{}": subprocess.run(["sh", "-c", alle[0]["args"][1], "dicht-hook", pad], input=invoer, capture_output=True, text=True)
+        toets("settings: globaal_stop start via dezelfde sh-regel, alleen met het argument globaal",
+              all(h["command"] == "sh" and h["args"][1] == alle[0]["args"][1].replace('python3 "$1"', 'python3 "$1" globaal') != alle[0]["args"][1] for h in gst))
+        r = subprocess.run(["sh", "-c", gst[0]["args"][1], "dicht-hook", os.path.join(tmp, "bestaat-niet.py")], input="{}", capture_output=True, text=True)
+        toets("settings: globaal_stop met een ontbrekend hookbestand blokkeert niet (exit 0, melding)", r.returncode == 0 and "systemMessage" in r.stdout, r)
+        argv = os.path.join(tmp, "argv.py")
+        open(argv, "w").write("import sys, json; print(json.dumps({'systemMessage': ' '.join(sys.argv[1:])}))\n")
+        r = subprocess.run(["sh", "-c", gst[0]["args"][1], "dicht-hook", argv], input="{}", capture_output=True, text=True)
+        toets("settings: de sh-regel van globaal_stop geeft het argument globaal door", '"globaal"' in r.stdout, r.stdout)
         r = start(os.path.join(tmp, "bestaat-niet.py"))
         toets("settings: een ontbrekend hookbestand blokkeert niet (exit 0, melding)", r.returncode == 0 and "systemMessage" in json.loads(r.stdout), r)
         r = subprocess.run(["python3", os.path.join(tmp, "bestaat-niet.py")], capture_output=True, text=True)

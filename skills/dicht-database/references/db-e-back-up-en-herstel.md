@@ -86,7 +86,7 @@ middel · hard · api | app | mcp | klantproject · tegenlezer: bevestigd (04-10
 ### DB-56 Zet data-checksums aan bij een nieuw cluster
 middel · richtlijn · api | app | mcp | klantproject · tegenlezer: bevestigd (04-10-2026)
 - Regel: Initialiseer elk nieuw cluster met data-checksums: op PostgreSQL 18 is dat de standaard, op 16 en 17 in Docker met `POSTGRES_INITDB_ARGS="--data-checksums"`.
-- Bewijs: `SHOW data_checksums;` geeft `on`. Afgevinkt als dat zo is voor nieuwe clusters; voor bestaande clusters is het een verbeterpunt bij de volgende major upgrade.
+- Bewijs: `SHOW data_checksums;` geeft `on`. Afgevinkt als dat zo is voor nieuwe clusters; voor bestaande clusters is het een verbeterpunt bij de volgende major upgrade. Let op bij `pg_upgrade` naar 18: oud en nieuw cluster moeten dezelfde checksuminstelling hebben; zet de checksums op het oude cluster eerst aan met `pg_checksums --enable` (alleen op een schoon gestopte server) of maak het nieuwe cluster met `--no-data-checksums` en noteer dat als verbeterpunt.
 - Norm: AVG artikel 32 lid 1 onder b (integriteit).
 
 ### DB-57 Back-ups hebben zelf een bewaartermijn

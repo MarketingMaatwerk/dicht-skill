@@ -63,5 +63,5 @@ middel · hard · alles · tegenlezer: bevestigd (04-10-2026)
 ### WEB-10 Voorkom DOM clobbering
 laag · richtlijn · website | app · tegenlezer: bevestigd (04-10-2026)
 - Regel: Declareer variabelen expliciet, lees geen configuratie uit `window.<naam>` of `document.<naam>`, en laat de sanitizer `id` en `name` niet toe op door gebruikers geleverde HTML.
-- Bewijs: Codecontrole op `window.` en `document.` gevolgd door een eigen naam; de sanitizer-configuratie laat `id` en `name` niet toe. Afgevinkt met de grep en de configuratie.
+- Bewijs: (1) `grep -rnE '(window|document)(\??\.[A-Za-z_$][A-Za-z0-9_$]*)+ *(\|\||\?\?)' <bronmap>` geeft alleen treffers op standaardeigenschappen van de browser (zoals `window.location`), geen eigen naam; de grep vindt het patroon met een terugvalwaarde (`window.cfg?.api || '/api'`), een eigen naam zonder terugvalwaarde lees je in de review. (2) De sanitizer laat `id` en `name` niet toe op door gebruikers geleverde HTML, of zet bij DOMPurify `SANITIZE_NAMED_PROPS: true`. (3) Een test met `<a id="config">` in door gebruikers geleverde HTML laat `window.config` ongewijzigd. Afgevinkt met de grep-uitvoer, de configuratie en de testuitvoer.
 - Norm: ASVS 5.0.0 V3.2.3 (L3).

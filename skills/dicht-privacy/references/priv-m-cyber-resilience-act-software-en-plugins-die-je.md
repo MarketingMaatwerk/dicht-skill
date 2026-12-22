@@ -11,7 +11,7 @@ hoog · hard · wp-plugin | wp-thema | mcp | app · tegenlezer: bevestigd (04-10
 ### PRIV-71 Meld een actief uitgebuite kwetsbaarheid in je product binnen 24 uur
 hoog · hard · wp-plugin | wp-thema | mcp | app · tegenlezer: bevestigd (04-10-2026)
 - Regel: Neem voor elk product uit PRIV-70 in het incidentdraaiboek op: een vroegtijdige waarschuwing binnen 24 uur nadat je weet van een actief uitgebuite kwetsbaarheid of een ernstig incident, een melding binnen 72 uur, en een eindverslag uiterlijk 14 dagen nadat een oplossing beschikbaar is (bij een ernstig incident binnen een maand), via het centrale meldingsplatform.
-- Bewijs: Het draaiboek (INFRA-95, `docs/incident.md`) bevat de drie termijnen, het meldkanaal en de lijst van producten waarvoor ze gelden. Afgevinkt met het document. Welke CSIRT de coördinator is en of het platform in gebruik is: zie "Niet bevestigd".
+- Bewijs: Het draaiboek (INFRA-95, `docs/incident.md`) bevat de drie termijnen, het meldkanaal en de lijst van producten waarvoor ze gelden. Afgevinkt met het document. Het meldkanaal is het Single Reporting Platform van ENISA (https://portal.cra-srp.enisa.europa.eu; meldingen gaan daar verplicht doorheen sinds 11-09-2026); de coördinerende CSIRT voor het land van vestiging staat in de ENISA-lijst "List of CSIRTs Designated as Coordinators" en staat in het draaiboek met de datum waarop die lijst is nagelezen.
 - Norm: Verordening (EU) 2024/2847 artikel 14 lid 1 tot en met 4, artikel 71 lid 2.
 - Zie ook: PRIV-31, INFRA-96, PRIV-32, PRIV-33, INFRA-91, AI-84, GIT-106, WP-78, INFRA-94
 

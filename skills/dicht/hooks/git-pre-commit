@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Git pre-commit-hook van de skill "dicht": geheimscan op wat gestaged is (GIT-33).
+# Git pre-commit-hook van de skill "dicht": geheimscan op wat gestaged is (GIT-33), daarna de eigen poorten.
 # Geen netwerk, geen externe tool. Installatie: kopieer of koppel dit bestand als
 # .git/hooks/pre-commit. De scanner staat in DICHT_HOOKS (standaard ~/.claude/skills/dicht/hooks).
 # Faalt gesloten (GIT-59): bij een treffer of een fout in de scan gaat de commit niet door,
@@ -15,3 +15,13 @@ if ! python3 "$scanner" --staged >&2; then
   echo "dicht pre-commit: commit geweigerd door de geheimscan (zie hierboven)." >&2
   exit 1
 fi
+
+# Eigen poorten van deze machine: elk uitvoerbaar bestand in DICHT_POORTEN (standaard ~/.claude/dicht-poorten)
+# draait op wat gestaged is. Een poort die weigert of stukloopt, houdt de commit tegen (GIT-59).
+for poort in "${DICHT_POORTEN:-$HOME/.claude/dicht-poorten}"/*; do
+  [[ -x "$poort" ]] || continue
+  if ! "$poort" >&2; then
+    echo "dicht pre-commit: commit geweigerd door $(basename "$poort") (zie hierboven)." >&2
+    exit 1
+  fi
+done

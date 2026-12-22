@@ -18,7 +18,7 @@ kritiek · hard · website | wp-plugin | api | app | klantproject · tegenlezer:
 ### WEB-31 Laat een JSON-API alleen application/json toe
 hoog · hard · api | app | mcp · tegenlezer: bevestigd (04-10-2026)
 - Regel: Weiger op elke wijzigende API-route een body met `Content-Type` `text/plain`, `application/x-www-form-urlencoded` of `multipart/form-data`, tenzij de route daar bewust voor gemaakt is en dan een CSRF-token eist; vertrouw niet op de CORS-preflight als enige CSRF-bescherming zonder dit af te dwingen.
-- Bewijs: Test per wijzigende route: `curl -X POST -H 'Content-Type: text/plain' --data '{"a":1}'` geeft 415 of 400; de Fastify-versie in het lockfile is 5.12.5 of hoger (de ondergrens van INV-15; CVE-2022-41919 zelf is gerepareerd in 4.10.2); er is geen eigen `addContentTypeParser` voor `text/plain` of `*` op deze routes (`grep -rn addContentTypeParser`). Afgevinkt met test en grep.
+- Bewijs: Test per wijzigende route: `curl -X POST -H 'Content-Type: text/plain' --data '{"a":1}'` geeft 415 of 400; de Fastify-versie in het lockfile is 5.12.8 of hoger (de ondergrens van INV-15, bijgewerkt op 03-11-2026; CVE-2022-41919 zelf is gerepareerd in 4.10.2); er is geen eigen `addContentTypeParser` voor `text/plain` of `*` op deze routes (`grep -rn addContentTypeParser`). Afgevinkt met test en grep.
 - Norm: ASVS 5.0.0 V3.5.2 (L1); OWASP Top 10 2025 A01.
 - Zie ook: INV-15, API-05
 

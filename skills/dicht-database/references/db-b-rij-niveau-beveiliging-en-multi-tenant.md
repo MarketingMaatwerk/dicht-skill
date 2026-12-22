@@ -45,8 +45,8 @@ kritiek · hard · api | app | mcp · tegenlezer: bevestigd (04-10-2026)
 
 ### DB-17 Tenantcontext komt uit de geverifieerde sessie en faalt gesloten
 kritiek · hard · api | app | mcp · tegenlezer: bevestigd (04-10-2026)
-- Regel: Leid de tenant af uit de server-geverifieerde identiteit en het actuele lidmaatschap, gebruik in policies `current_setting('app.tenant_id')` zonder `missing_ok`, en zet nooit een standaardwaarde voor die instelling.
-- Bewijs: Test: verzoek met geldige sessie van tenant A en het tenant-id van B geeft 403 of 404; een query zonder context geeft een databasefout. `SELECT qual FROM pg_policies` bevat nergens `current_setting(..., true)`. Afgevinkt als alle drie kloppen.
+- Regel: Leid de tenant af uit de server-geverifieerde identiteit en het actuele lidmaatschap, gebruik in policies `current_setting('app.tenant_id')` zonder `missing_ok`, cast de waarde in de policy naar het type van de kolom (`current_setting('app.tenant_id')::uuid`), en zet nooit een standaardwaarde voor die instelling.
+- Bewijs: Test: verzoek met geldige sessie van tenant A en het tenant-id van B geeft 403 of 404; een query zonder context geeft een databasefout, ook op een verbinding waar een eerdere transactie `set_config('app.tenant_id', ..., true)` deed (test met een pool van grootte 1: eerst een transactie voor tenant A, daarna een query zonder context op dezelfde verbinding). Daar geeft `current_setting` een lege tekst in plaats van een fout; alleen de cast naar het kolomtype maakt dat een fout. `SELECT qual FROM pg_policies` bevat nergens `current_setting(..., true)`. Afgevinkt als alle drie kloppen.
 - Norm: ASVS 5.0.0 8.4.1 (L2), 8.3.1 (L1), 8.2.2 (L1); OWASP API Security Top 10 2023 API1.
 - Zie ook: DB-13, AUTH-72, AUTH-74, DB-12, DB-14, AUTH-73, AI-22
 

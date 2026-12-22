@@ -5,7 +5,7 @@ Compacte regels van `dicht-api`. Waarom, aanvalsvoorbeeld, fout en goed, bron en
 ### API-67 Zet de strikte TypeScript-opties aan en maak de typecheck een gate
 hoog · hard · api | app | mcp | website · tegenlezer: bevestigd (04-10-2026)
 - Regel: Gebruik in elke `tsconfig.json` `"strict": true` plus `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch` en `noImplicitReturns`, en laat `tsc --noEmit` slagen voordat iets wordt gemerged of uitgerold.
-- Bewijs: `tsc --showConfig` toont de zes opties. `npm run typecheck` is groen in CI en voor elke deploy. Let op: sinds TypeScript 6.0 (23-03-2026) is `strict` standaard `true`; zet het toch expliciet, want de registrar staat nog op `^5.7`. Op npm is TypeScript 7.0.2 de laatste versie (gemeten met `npm view typescript version` op 04-10-2026).
+- Bewijs: `tsc --showConfig` toont de zes opties. `npm run typecheck` is groen in CI en voor elke deploy. Let op: sinds TypeScript 6.0 (23-03-2026) is `strict` standaard `true`; zet het toch expliciet. Op npm is TypeScript 7.0.2 de laatste versie (gemeten met `npm view typescript version` op 04-10-2026).
 - Norm: ASVS 5.0.0 V15.3.5 (L2); besluit 10 van Marketing Maatwerk.
 - Zie ook: GIT-57, GIT-58, GIT-59, API-68, API-78, WP-37, ARCH-40, ARCH-56, GIT-60, GIT-61, GIT-34, AI-85
 
@@ -37,7 +37,7 @@ middel · richtlijn · api | app | mcp · tegenlezer: scherpen (04-10-2026)
 ### API-72 Draai op een ondersteunde Node-versie
 hoog · hard · api | app | mcp · tegenlezer: bevestigd (04-10-2026)
 - Regel: Gebruik een Node-versie die nog onderhoud krijgt en zet hem vast in `engines`, in het Docker-image en in de service-unit.
-- Bewijs: `node -v` op de server en in het image toont 22.x (ondersteund tot 30-04-2027) of 24.x (tot 30-04-2028). `package.json` heeft `"engines": { "node": ">=22" }`.
+- Bewijs: `node -v` op de server en in het image toont een lijn die op de dag van de controle niet voorbij haar `end` in `schedule.json` is; op 03-11-2026 zijn dat 22.x (tot 30-04-2027), 24.x (tot 30-04-2028) en 26.x (LTS sinds 28-10-2026, tot 30-04-2029). `package.json` heeft `"engines": { "node": ">=22" }`.
 - Norm: ASVS 5.0.0 V15.2.1 (L1).
 - Zie ook: GIT-93, WP-52, DB-93, INFRA-22, INFRA-42, AI-54, SCR-33
 

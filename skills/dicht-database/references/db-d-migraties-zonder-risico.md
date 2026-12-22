@@ -35,8 +35,8 @@ hoog · hard · api | app | mcp | klantproject · tegenlezer: gecorrigeerd (04-1
 
 ### DB-35 Zet NOT NULL op een gevulde kolom via een gevalideerde CHECK
 middel · richtlijn · api | app | mcp | klantproject · tegenlezer: bevestigd (04-10-2026)
-- Regel: Voeg eerst `CHECK (kolom IS NOT NULL) NOT VALID` toe, valideer die, voer dan `SET NOT NULL` uit en verwijder de `CHECK`.
-- Bewijs: Review van het migratiebestand op de vier stappen; tijdmeting op de kopie uit DB-39. Afgevinkt als de `SET NOT NULL`-stap op de kopie binnen de `lock_timeout` blijft.
+- Regel: Voeg eerst `CHECK (kolom IS NOT NULL) NOT VALID` toe, valideer die, voer dan `SET NOT NULL` uit en verwijder de `CHECK`. Op PostgreSQL 18 of hoger mag ook een tweede pad (besluit van Marketing Maatwerk, 03-11-2026): `ALTER TABLE t ADD CONSTRAINT naam NOT NULL kolom NOT VALID`, de bestaande `NULL`-waarden vullen, en daarna `ALTER TABLE t VALIDATE CONSTRAINT naam`; op PostgreSQL 16 en lager alleen het pad met de `CHECK`.
+- Bewijs: Review van het migratiebestand op de vier stappen; tijdmeting op de kopie uit DB-39. Afgevinkt als de `SET NOT NULL`-stap op de kopie binnen de `lock_timeout` blijft. Bij het tweede pad (PostgreSQL 18): review op de drie stappen en `SELECT convalidated FROM pg_constraint WHERE conname = 'naam'` geeft `t` na de migratie, met `SELECT version()` op 18 of hoger.
 - Norm: Besluit 13.
 
 ### DB-36 Voorkom een herschrijving van de hele tabel

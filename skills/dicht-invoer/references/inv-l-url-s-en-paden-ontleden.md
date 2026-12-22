@@ -18,7 +18,7 @@ hoog · hard · wp-plugin | wp-thema | klantproject · tegenlezer: bevestigd (04
 
 ### INV-61 Controleer IP-adressen met de standaardbibliotheek, niet met het pakket ip
 hoog · hard · api | app | mcp | klantproject · tegenlezer: bevestigd (04-10-2026)
-- Regel: Gebruik voor de adrescontrole uit WEB-40 `net.BlockList` uit Node (of `ipaddr.js`) op het adres dat de DNS-opzoeking teruggeeft, en gebruik het npm-pakket `ip` (functies `isPublic` en `isPrivate`) en `netmask` 1.0.6 of lager nergens in een beveiligingscontrole.
+- Regel: Gebruik voor de adrescontrole uit WEB-40 `net.BlockList` uit Node (of `ipaddr.js`) op het adres dat de DNS-opzoeking teruggeeft, en gebruik het npm-pakket `ip` (functies `isPublic` en `isPrivate`) en `netmask` lager dan 2.0.1 nergens in een beveiligingscontrole.
 - Bewijs: `grep -rnE "from 'ip'|require\('ip'\)|isPublic\(|isPrivate\(" src` is leeg; `npm ls ip netmask` toont geen gebruik in eigen code (een indirecte afhankelijkheid is beoordeeld en vastgelegd); de zes tests uit WEB-40 plus `127.1` en `::ffff:127.0.0.1` zijn groen. Afgevinkt met grep, `npm ls` en test.
 - Norm: ASVS 5.0.0 V1.3.6 (L2), V15.2.1 (L1).
 - Zie ook: WEB-40, WEB-41, API-48, API-47, AI-48, WP-28, INFRA-18, INV-59, MSG-27, MSG-46

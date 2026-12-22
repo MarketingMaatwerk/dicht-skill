@@ -5,7 +5,7 @@ description: Regels met bewijs voor taalmodellen, prompts, agents, tools, MCP-se
 
 # dicht-ai-mcp: AI-functies, agents en MCP
 
-Sub-skill van `dicht`. Bevat de 86 regels van domein AI in acht thema's. Norm: OWASP Top 10 for LLM Applications, de MCP-specificatie (autorisatie en security best practices), NIST AI 600-1. Uitgangspunt: ontwerp op de aanname dat een injectie slaagt (AI-01, AI-02).
+Sub-skill van `dicht`. Bevat de 89 regels van domein AI in acht thema's. Norm: OWASP Top 10 for LLM Applications, de MCP-specificatie (autorisatie en security best practices), NIST AI 600-1. Uitgangspunt: ontwerp op de aanname dat een injectie slaagt (AI-01, AI-02).
 
 ## Zo gebruik je deze sub-skill
 
@@ -24,7 +24,7 @@ Sub-skill van `dicht`. Bevat de 86 regels van domein AI in acht thema's. Norm: O
 | `references/ai-3-tools-agentrechten-en-menselijke-goedkeuring.md` | AI-19 t/m AI-31 (13 actief) | Tools, agentrechten en menselijke goedkeuring |
 | `references/ai-4-een-mcp-server-bouwen.md` | AI-32 t/m AI-54 (23 actief) | Een MCP-server bouwen |
 | `references/ai-5-mcp-servers-skills-en-plugins-van-anderen-gebrui.md` | AI-55 t/m AI-64 (10 actief) | MCP-servers, skills en plugins van anderen gebruiken |
-| `references/ai-6-gegevens-leveranciers-tenants-en-rag.md` | AI-65 t/m AI-72 (8 actief) | Gegevens, leveranciers, tenants en RAG |
+| `references/ai-6-gegevens-leveranciers-tenants-en-rag.md` | AI-65 t/m AI-72, AI-87 t/m AI-89 (11 actief) | Gegevens, leveranciers, tenants en RAG |
 | `references/ai-7-kosten-limieten-en-misbruik.md` | AI-73 t/m AI-76 (4 actief) | Kosten, limieten en misbruik |
 | `references/ai-8-testen-uitrol-bewaking-en-incidenten.md` | AI-77 t/m AI-86 (10 actief) | Testen, uitrol, bewaking en incidenten |
 

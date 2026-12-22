@@ -12,7 +12,7 @@ middel · hard · api | app | wp-plugin | klantproject · tegenlezer: bevestigd 
 ### BIZ-33 Sta standaard één code per bestelling toe en begrens de totale korting
 hoog · hard · api | app | wp-plugin | klantproject · tegenlezer: bevestigd (04-10-2026)
 - Regel: Laat per bestelling hoogstens één kortingscode toe tenzij stapelen uitdrukkelijk is ontworpen; pas kortingen toe in één vaste volgorde, en controleer na alle kortingen dat de totale korting onder het maximum blijft en het totaal boven het minimum (API-35), op de server en in de database.
-- Bewijs: Unit-tests op de prijsfunctie: twee codes, dezelfde code twee keer, een code plus een automatische actie; de uitkomst is de vastgelegde regel en nooit onder het minimum. `CHECK (korting_centen <= maximum)` of `CHECK (kortingspercentage <= 65)` in de database (bij de registrar is 65 procent het maximum). In WooCommerce staat bij elke bon "Individual use only" aan, tenzij stapelen bedoeld is.
+- Bewijs: Unit-tests op de prijsfunctie: twee codes, dezelfde code twee keer, een code plus een automatische actie; de uitkomst is de vastgelegde regel en nooit onder het minimum. `CHECK (korting_centen <= maximum)` of `CHECK (kortingspercentage <= 50)` in de database. In WooCommerce staat bij elke bon "Individual use only" aan, tenzij stapelen bedoeld is.
 - Norm: ASVS 5.0.0 V2.3.2 (L2), V2.2.3 (L2); OWASP API Top 10 2023 API6.
 - Zie ook: API-37, BIZ-13, BIZ-14, BIZ-17, BIZ-19, API-35, API-29
 

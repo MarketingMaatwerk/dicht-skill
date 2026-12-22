@@ -5,7 +5,7 @@ description: Oplevercontrole tegen gevibecodete sites, met bewijs per regel: lin
 
 # dicht-anti-vibe: oplevercontrole van een website
 
-Sub-skill van `dicht` (besluit van Marketing Maatwerk, 22-10-2026): 43 regels VIBE, de oplevercontrole uit het eigen websiteproces (stap 9), voor elke website, wp-thema en klantproject. Meten (alleen lezen): `/usr/bin/python3 ~/.claude/skills/dicht-anti-vibe/scripts/vibe_meet.py https://<site>`; formulieren en query's op de testomgeving.
+Sub-skill van `dicht`: 58 regels VIBE, de oplevercontrole uit het eigen websiteproces (stap 9). Meten (alleen lezen, nooit live bij een prospect): `/usr/bin/python3 ~/.claude/skills/dicht-anti-vibe/scripts/vibe_meet.py https://<site>`.
 
 ## Zo gebruik je deze sub-skill
 
@@ -26,6 +26,7 @@ Sub-skill van `dicht` (besluit van Marketing Maatwerk, 22-10-2026): 43 regels VI
 | `references/vibe-e-vindbaarheid-en-verplichte-pagina-s.md` | VIBE-23 t/m VIBE-33 (11 actief) | Vindbaarheid en verplichte pagina's |
 | `references/vibe-f-wordpress.md` | VIBE-34 t/m VIBE-35 (2 actief) | WordPress |
 | `references/vibe-g-beheer-en-anti-spam-verwijzing.md` | VIBE-36 (1 actief) | Beheer en anti-spam (verwijzing) |
+| `references/vibe-h-afwerking.md` | VIBE-44 t/m VIBE-58 (15 actief) | Afwerking |
 
 ## Wanneer niet
 

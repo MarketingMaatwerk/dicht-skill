@@ -54,6 +54,6 @@ hoog · hard · wp-plugin | wp-thema | klantproject · tegenlezer: bevestigd (04
 ### WP-29 Schrijf bestanden alleen in een eigen map onder uploads, met een zelfgekozen naam
 middel · hard · wp-plugin | wp-thema | klantproject · tegenlezer: bevestigd (04-10-2026)
 - Regel: Schrijf gegenereerde bestanden (exports, caches, logs) alleen in een eigen submap van `wp_upload_dir()['basedir']`, met een naam die de code zelf maakt, en zet gevoelige bestanden daar niet neer zonder een blokkade die anoniem is gemeten.
-- Bewijs: `grep -rnE "file_put_contents|fopen\(|fwrite\(" .`: elk pad is opgebouwd uit `wp_upload_dir()` plus een vaste submap plus een naam met minstens 128 bits willekeur (`wp_generate_password( 32, false )` of `bin2hex( random_bytes( 16 ) )`), of de map is aantoonbaar dicht (curl geeft 403). Plugin Check meldt bij `Write_File_Check` niets onverklaards. Afgevinkt met grep en curl.
+- Bewijs: `grep -rnE "file_put_contents|fopen\(|fwrite\(" .`: elk pad is opgebouwd uit `wp_upload_dir()` plus een vaste submap plus een naam met minstens 128 bits willekeur (`wp_generate_password( 32, false )` of `bin2hex( random_bytes( 16 ) )`), of de map is aantoonbaar dicht (curl geeft 403). `wp plugin check <slug> --checks=write_file` (Plugin Check, klasse `Write_File_Check`) meldt niets onverklaards. Afgevinkt met grep en curl.
 - Norm: ASVS 5.0.0 V5.3.2 (L1), V11.5.1 (L2).
 - Zie ook: API-54, AI-46, WP-25, API-76, WEB-45, INV-41, INV-34, SCR-15

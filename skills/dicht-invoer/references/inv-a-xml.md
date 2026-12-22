@@ -11,12 +11,12 @@ kritiek · hard · wp-plugin | wp-thema | api | klantproject · tegenlezer: geco
 ### INV-02 Leg in PHP een entiteit-lader vast die niets laadt, en reken niet op de globale stand
 hoog · hard · wp-plugin | wp-thema | api | klantproject · tegenlezer: bevestigd (04-10-2026)
 - Regel: Roep in code die XML van buiten leest vóór het parsen `libxml_set_external_entity_loader(fn () => null)` aan, draai op een PHP-versie met de fix voor CVE-2023-3823, en gebruik `libxml_disable_entity_loader()` niet meer.
-- Bewijs: `php -v` toont 8.1.22, 8.2.8 of hoger (Zie GIT-93 en WP-52 voor ondersteunde lijnen); `grep -rn "libxml_disable_entity_loader" .` is leeg in eigen code; `grep -rn "libxml_set_external_entity_loader" .` toont de callback bij elke plek die XML van buiten leest. Afgevinkt met de drie uitvoeren.
+- Bewijs: `php -v` toont 8.2.8 of hoger op een lijn die nog beveiligingsupdates krijgt (8.1 is sinds 31-12-2025 einde levensduur; de fix 8.1.22 telt dus niet meer; zie GIT-93 en WP-52 voor ondersteunde lijnen); `grep -rn "libxml_disable_entity_loader" .` is leeg in eigen code; `grep -rn "libxml_set_external_entity_loader" .` toont de callback bij elke plek die XML van buiten leest. Afgevinkt met de drie uitvoeren.
 - Norm: ASVS 5.0.0 V1.5.1 (L1).
 
 ### INV-03 Zet in fast-xml-parser entiteiten uit voor XML van buiten en blijf op een gerepareerde versie
 hoog · hard · api | app | mcp | klantproject · tegenlezer: bevestigd (04-10-2026)
-- Regel: Maak de parser voor XML van buiten aan met `processEntities: false` en houd fast-xml-parser op 5.10.1 of hoger (lijn 4: 4.5.7 of hoger).
+- Regel: Maak de parser voor XML van buiten aan met `processEntities: false` en houd fast-xml-parser op 5.10.1 of hoger (lijn 4: 4.5.7 of hoger, alleen voor parsen; `XMLBuilder` alleen op 5.7.0 of hoger, zie INV-06).
 - Bewijs: `npm ls fast-xml-parser` toont 5.10.1 of hoger (of 4.5.7 of hoger); `grep -rn "new XMLParser(" src` toont bij elke parser voor externe XML `processEntities: false`; een test met een document met duizend geneste entiteiten is binnen een seconde klaar en geeft de entiteit ongewijzigd terug. Afgevinkt met de drie uitvoeren.
 - Norm: ASVS 5.0.0 V1.5.1 (L1), V15.2.1 (L1).
 
@@ -35,7 +35,7 @@ hoog · hard · wp-plugin | api | klantproject · tegenlezer: bevestigd (04-10-2
 ### INV-06 Bouw XML met een serializer, nooit met tekst aan elkaar
 hoog · hard · api | app | wp-plugin | klantproject · tegenlezer: bevestigd (04-10-2026)
 - Regel: Stel uitgaande XML (EPP naar een registry, SOAP, sitemaps, feeds, exportbestanden) samen met een bibliotheek die tekst en attributen zelf codeert, en zet invoer nooit in een commentaar, CDATA-blok of elementnaam.
-- Bewijs: `grep -rnE "<\?xml|<[a-zA-Z:]+>\\$\{|<[a-zA-Z:]+>' *\." src` toont geen XML die met template strings of concatenatie is gebouwd. Test: een waarde `a</x><y>b` en een waarde `]]>` komen gecodeerd in het uitgaande bericht (vergelijk met een XML-parser: het aantal elementen is gelijk aan dat van een bericht met gewone tekst). Afgevinkt met grep en test.
+- Bewijs: `grep -rnE "<\?xml|<[a-zA-Z:]+>\\$\{|<[a-zA-Z:]+>' *\." src` toont geen XML die met template strings of concatenatie is gebouwd. Test: een waarde `a</x><y>b` en een waarde `]]>` komen gecodeerd in het uitgaande bericht (vergelijk met een XML-parser: het aantal elementen is gelijk aan dat van een bericht met gewone tekst). Wordt fast-xml-parser als serializer gebruikt (`XMLBuilder`), dan toont `npm ls fast-xml-parser` 5.7.0 of hoger (GHSA-gh4j-gqv2-49f6; lijn 4 heeft geen reparatie). Afgevinkt met grep, test en versie.
 - Norm: ASVS 5.0.0 V1.2.1 (L1).
 
 ### INV-07 Zet geen invoer in een XPath-expressie

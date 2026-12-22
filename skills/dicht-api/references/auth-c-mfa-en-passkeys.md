@@ -37,13 +37,13 @@ kritiek · hard · api | app | klantproject · tegenlezer: bevestigd (04-10-2026
 kritiek · hard · api | app | klantproject · tegenlezer: bevestigd (04-10-2026)
 - Regel: Laat registratie en login met passkeys verifiëren door een onderhouden WebAuthn-bibliotheek en controleer per ceremonie: een eigen, willekeurige challenge van minimaal 16 bytes die één keer geldig is, de exacte origin, de hash van de RP-id, de UP-vlag, de UV-vlag als je die eist, en de handtekening.
 - Bewijs: Tests met de bibliotheek: assertion met een oude challenge faalt, met een andere origin faalt, een hergebruikte challenge faalt. Codecheck: de challenge komt uit `randomBytes(32)` en staat server-side bij de sessie, met een vervaltijd. Afgevinkt als de drie tests groen zijn.
-- Norm: W3C WebAuthn Level 3 §7.1 en §7.2 (verificatiestappen), §13.4.3 (challenge minimaal 16 bytes); ASVS 5.0.0 V6.7.2 (L3: nonce minimaal 64 bits en uniek).
+- Norm: W3C WebAuthn Level 3 §7.1 en §7.2 (verificatiestappen), §13.4.3 ("Challenges SHOULD therefore be at least 16 bytes long": een SHOULD in de Recommendation, hier hard gemaakt); ASVS 5.0.0 V6.7.2 (L3: nonce minimaal 64 bits en uniek).
 
 ### AUTH-22 Passkeys: sla het juiste op en lek niets via de user handle
 middel · hard · api | app | klantproject · tegenlezer: gecorrigeerd (04-10-2026)
 - Regel: Gebruik als `user.id` een willekeurige waarde zonder persoonsgegevens, weiger bij registratie een credential-id dat al geregistreerd is (bij welke gebruiker dan ook), en sla per credential de publieke sleutel, de signCount en de vlaggen BE en BS op.
 - Bewijs: Codecheck: `user.id` komt uit `randomBytes` of een losse UUID-kolom, niet uit e-mail of het zichtbare gebruikers-id. `\d passkeys` toont een unieke index op `credential_id` en kolommen voor `sign_count`, `backup_eligible`, `backup_state`. Afgevinkt als beide kloppen.
-- Norm: W3C WebAuthn Level 3 §14.6.1 ("The user handle MUST NOT contain personally identifying information"), §7.1 ("Verify that the credentialId is not yet registered for any user"), §7.2 (signCount en BE/BS).
+- Norm: W3C WebAuthn Level 3 §5.4.3 ("The user handle MUST NOT contain personally identifying information about the user, such as a username or e-mail address"), §14.6.1 ("the Relying Party MUST NOT include personally identifying information, e.g., e-mail addresses or usernames, in the user handle"), §7.1 ("Verify that the credentialId is not yet registered for any user"), §7.2 (signCount en BE/BS).
 
 ### AUTH-23 Passkeys: eis gebruikersverificatie als de passkey de enige stap is, en laat de terugval niet zwakker zijn
 hoog · hard · api | app | klantproject · tegenlezer: scherpen (04-10-2026)
@@ -54,5 +54,5 @@ hoog · hard · api | app | klantproject · tegenlezer: scherpen (04-10-2026)
 ### AUTH-24 Begrens pushverzoeken en toegestuurde codes
 middel · richtlijn · api | app | klantproject · tegenlezer: bevestigd (04-10-2026)
 - Regel: Begrens het aantal push- of codeverzoeken per account per tijdvenster en gebruik bij pushgoedkeuring nummerherkenning in plaats van een kale knop "goedkeuren".
-- Bewijs: Test: het vierde codeverzoek binnen het venster geeft 429 en verstuurt niets. Afgevinkt als de test groen is.
+- Bewijs: Test: het vierde codeverzoek binnen het venster geeft 429 en verstuurt niets. Bij pushgoedkeuring: test dat een goedkeuring zonder het nummer dat op het inlogscherm staat (of met een verkeerd nummer) faalt en geen sessie geeft. Afgevinkt als beide tests groen zijn.
 - Norm: ASVS 5.0.0 V6.6.4 (L3), V6.6.3 (L2).

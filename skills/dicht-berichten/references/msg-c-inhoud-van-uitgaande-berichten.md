@@ -42,3 +42,10 @@ laag · hard · api | app | klantproject · tegenlezer: bevestigd (04-10-2026)
 - Regel: Bepaal de bestandsnaam van een bijlage in uitgaande mail zelf (vaste naam plus nummer), laat de bibliotheek hem coderen, en neem geen naam over uit een upload of een klantveld zonder hem terug te brengen tot letters, cijfers, punt en streepje.
 - Bewijs: Een unit-test met een bedrijfsnaam vol aanhalingstekens, regeleinden en `../`: de bijlage heet `factuur-<nummer>.pdf`. Afgevinkt met de testuitvoer.
 - Norm: ASVS 5.0.0 V5.4.2 (L2).
+
+### MSG-50 Laat een nieuwe of gewijzigde mailopmaak in Rspamd niet hoger scoren dan de vorige versie
+middel · hard · website | wp-plugin | wp-thema | api | app | klantproject · eigen bron · tegenlezer: niet tegengelezen
+- Regel: Een nieuwe of gewijzigde opmaak van een mail die een site of dienst verstuurt, scoort in Rspamd niet hoger dan de vorige versie; gemeten met een echte verzending (niet via WP-CLI) en een ontvangen mail in INBOX.
+- Bewijs: In het bewijsbestand staan vóór de uitrol twee scores uit de kop `X-Spamd-Result`: die van de vorige versie en die van de nieuwe versie, elk van een mail die via de echte route is verstuurd (een formulierinzending in de browser of de echte aanleiding in de dienst, niet `wp eval` met `wp_mail()` of een ander CLI-pad) en die in INBOX is ontvangen van een mailbox waar Rspamd de binnenkomende mail scoort (lokaal afgeleverde mail krijgt geen Rspamd-kop). Nieuw niet hoger dan oud en map INBOX, met IMAP gelezen: afgevinkt. Hoger: de symbolen die erbij kwamen wegwerken en opnieuw meten. Een mail zonder vorige versie: score en map vastleggen als nulmeting. Afgevinkt met de twee koppen en de map.
+- Norm: geen ASVS-eis. Eigen norm, zonder publieke bron.
+- Eigen bron: geen primaire bron; de eis komt uit een eigen meting (08-12-2026, systeemmails van een WordPress-klantsite, Rspamd 4.3.2). Opgenomen op opdracht van Marketing Maatwerk via de eigen beheersessie (09-12-2026).

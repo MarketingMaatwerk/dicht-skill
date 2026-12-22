@@ -57,7 +57,7 @@ middel · richtlijn · app | mcp | klantproject · tegenlezer: bevestigd (04-10-
 hoog · hard · alles · tegenlezer: bevestigd (04-10-2026)
 - Regel: Laat door AI geschreven code door dezelfde lint, typecheck, tests, SAST, geheimscan en review gaan als andere code, en controleer van elke afhankelijkheid die een model voorstelt of die bestaat, of het het bedoelde pakket is en of het aan de regels voor nieuwe afhankelijkheden voldoet, voordat je het installeert.
 - Bewijs: De CI-gates uit GIT en ARCH draaien op elke wijziging, ongeacht wie hem schreef; bij een nieuwe afhankelijkheid staat in de wijziging de korte onderbouwing (besluit 16) met de repository-URL en de leeftijd van de versie. Afgevinkt met de CI-uitvoer en de onderbouwing. De skill `requesting-code-review` blijft van toepassing; de inhoud van de OWASP Secure Coding with AI Cheat Sheet is in dit onderzoek niet gelezen (zie Niet bevestigd).
-- Norm: OWASP LLM Top 10 2026 LLM04 maatregel 2 en LLM10 (bereik uitgebreid naar gegenereerde code, zie "What's New"); ASVS 5.0.0 V15.1.2 (L2) en V15.2.4 (L3).
+- Norm: OWASP LLM Top 10 2026 LLM04 maatregel 2 en LLM10 (bereik uitgebreid naar gegenereerde code volgens de Preface, sectie "What's New in the 2026 Top 10": "Improper Output Handling now spans the insecure code that assistants generate at scale"; LLM10 zelf noemt het in aanvalsscenario 5); ASVS 5.0.0 V15.1.2 (L2) en V15.2.4 (L3).
 - Zie ook: GIT-57, GIT-58, GIT-59, API-67, API-68, API-78, WP-37, ARCH-40, ARCH-56, GIT-60, GIT-61, GIT-34
 
 ### AI-86 Wat een agent op een klantsite of in een vreemde repository leest, is onvertrouwd

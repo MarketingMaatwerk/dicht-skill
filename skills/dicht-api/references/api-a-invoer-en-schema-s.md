@@ -33,7 +33,7 @@ middel · hard · api | mcp · tegenlezer: bevestigd (04-10-2026)
 ### API-05 Accepteer alleen de content-types die je verwacht
 hoog · hard · api | mcp · tegenlezer: gecorrigeerd (04-10-2026)
 - Regel: Registreer alleen de content-type-parsers die een route nodig heeft, weiger de rest met 415, en houd Fastify op de laatste 5.x.
-- Bewijs: `npm ls fastify` toont 5.12.5 of hoger (de ondergrens van INV-15: na CVE-2025-32442, gerepareerd in 5.3.2, volgden in 2026 nog vijf advisories over de body-validatie, de laatste gerepareerd in 5.12.5; op 04-10-2026 is 5.12.5 ook de laatste versie). Test: dezelfde ongeldige body met `Content-Type: Application/JSON` en met `text/plain` geeft 400 of 415, nooit 200.
+- Bewijs: `npm ls fastify` toont 5.12.8 of hoger (de ondergrens van INV-15: na CVE-2025-32442, gerepareerd in 5.3.2, volgden meer advisories; de laatste twee op 03-11-2026 zijn GHSA-389g-gv7q-r4x8, gerepareerd in 5.12.6, en GHSA-3qgw-9275-xf8w, een DoS via `handlerTimeout` bij streaming, gerepareerd in 5.12.8; op 03-11-2026 is 5.12.8 ook de laatste versie). Test: dezelfde ongeldige body met `Content-Type: Application/JSON` en met `text/plain` geeft 400 of 415, nooit 200.
 - Norm: ASVS 5.0.0 V2.2.1 (L1); OWASP API Top 10 2023 API8.
 - Zie ook: INV-15, WEB-31
 

@@ -29,7 +29,7 @@ kritiek · hard · alles · tegenlezer: bevestigd (04-10-2026)
 ### GIT-45 Draai nooit code uit een pull request in een workflow met rechten
 kritiek · hard · alles · tegenlezer: bevestigd (04-10-2026)
 - Regel: Gebruik `pull_request_target`, `workflow_run` en `issue_comment` niet, tenzij de workflow de code uit de pull request nergens uitcheckt, bouwt of uitvoert; test code van een PR alleen onder `pull_request`.
-- Bewijs: `/usr/bin/grep -rnE "pull_request_target|workflow_run|issue_comment" .github/workflows/` is leeg, of per treffer staat vast dat er geen checkout van PR-code volgt; `zizmor` meldt geen `dangerous-triggers`. Afgevinkt met beide. `actions/checkout` weigert sinds v7 (18-06-2026, teruggezet naar v2 tot en met v6 op 20-07-2026) fork-code bij deze triggers, maar `git fetch`, `gh pr checkout` en gedownloade artefacten vallen daar buiten. Sinds 08-12-2025 komt het workflowbestand bij `pull_request_target` altijd van de standaardbranch.
+- Bewijs: `/usr/bin/grep -rnE "pull_request_target|workflow_run|issue_comment|allow-unsafe-pr-checkout" .github/workflows/` is leeg, of per treffer staat vast dat er geen checkout van PR-code volgt; `zizmor` meldt geen `dangerous-triggers`. Afgevinkt met beide. `actions/checkout` weigert sinds v7 (18-06-2026) fork-code bij `pull_request_target` en `workflow_run`, niet bij `issue_comment`; v6.1.0 en v5.1.0 (20-07-2026) hebben dezelfde blokkade (v2 tot en met v4 niet gecontroleerd). `allow-unsafe-pr-checkout: true` zet die blokkade uit en telt als treffer. Ook `git fetch`, `gh pr checkout` en gedownloade artefacten vallen daar buiten. De standaardpolicy van GitHub die `pull_request_target` blokkeert, geldt alleen voor publieke repository's, staat tot 02-12-2026 in de modus evaluate en dekt privé- en interne repository's niet: deze regel geldt dus los daarvan. Sinds 08-12-2025 komt het workflowbestand bij `pull_request_target` altijd van de standaardbranch.
 - Norm: OWASP CI/CD CICD-SEC-4; OWASP Top 10 2025 A08.
 
 ### GIT-46 Laat het token niet op de runner achter en upload geen verborgen bestanden
@@ -40,8 +40,8 @@ middel · hard · alles · tegenlezer: bevestigd (04-10-2026)
 
 ### GIT-47 Gebruik geen cache in een job die publiceert of uitrolt
 middel · hard · alles · tegenlezer: gecorrigeerd (04-10-2026)
-- Regel: Laat een release- of deploy-job zonder `actions/cache` en zonder de cache-optie van setup-acties bouwen, en sla nooit iets gevoeligs in een cache op.
-- Bewijs: De release- en deploy-workflows bevatten geen `actions/cache` en geen `cache:`-optie; `zizmor` meldt geen `cache-poisoning`. Afgevinkt met beide. Sinds 26-06-2026 mogen onvertrouwde triggers de cache van de standaardbranch alleen lezen; een mislukte cache-opslag laat de job dan zonder melding slagen.
+- Regel: Zet op een release- of deploy-job `cache-mode: none`, laat hem zonder `actions/cache` en zonder de cache-optie van setup-acties bouwen, en sla nooit iets gevoeligs in een cache op.
+- Bewijs: De release- en deploy-jobs hebben `cache-mode: none` (op de job of de workflow) en bevatten geen `actions/cache` en geen `cache:`-optie; een workflow met een onvertrouwde trigger (`pull_request_target`, `issue_comment`, `workflow_run`) zet geen `cache-mode: write` of `write-only`; `zizmor` meldt geen `cache-poisoning`. Afgevinkt met beide. Sinds 26-06-2026 mogen onvertrouwde triggers de cache van de standaardbranch alleen lezen; een mislukte cache-opslag laat de job dan slagen, met alleen een waarschuwing in het log.
 - Norm: OWASP CI/CD CICD-SEC-9 Improper Artifact Integrity Validation; OWASP Top 10 2025 A08.
 
 ### GIT-48 Geef een geheim alleen aan de stap die het nodig heeft

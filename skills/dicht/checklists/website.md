@@ -1,6 +1,6 @@
 # Checklist website
 
-459 regels: 398 hard, 61 richtlijn. Gemaakt door `tools/bouw.py` uit het veld "Geldt voor"; niet met de hand wijzigen.
+475 regels: 405 hard, 70 richtlijn. Gemaakt door `tools/bouw.py` uit het veld "Geldt voor"; niet met de hand wijzigen.
 Elk punt: ID (ernst) titel, en wat telt als afgevinkt. Het volledige bewijs staat in de referentie van de sub-skill. Een punt dat in dit project niet speelt krijgt in het bewijsbestand `nvt` met een reden.
 
 ## Ontwerp: hard (35)
@@ -74,7 +74,7 @@ Elk punt: ID (ernst) titel, en wat telt als afgevinkt. Het volledige bewijs staa
 - [ ] PRIV-63 (middel) ASVS dekt de AVG niet: gebruik de koppeltabel. Afgevinkt als elke rij een verwijzing heeft.
 - [ ] PRIV-64 (laag) Herbeoordeel het niveau bij elke wijziging van functie of gegevens. Afgevinkt met de log.
 
-## Bouwen: hard (268)
+## Bouwen: hard (269)
 
 ### dicht-web
 - [ ] WEB-01 (kritiek) Codeer uitvoer per context, als laatste stap. Afgevinkt als beide groen zijn.
@@ -330,7 +330,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] SCR-26 (hoog) Geef elke HTTP-aanroep in Python een time-out en laat de certificaatcontrole aan. Afgevinkt met de uitvoer.
 - [ ] SCR-27 (kritiek) Laad nooit pickle, shelve of marshal uit een bron die een ander kan schrijven. Afgevinkt met de uitvoer.
 - [ ] SCR-28 (kritiek) Lees YAML met `yaml.safe_load`. Afgevinkt met de drie uitvoeren.
-- [ ] SCR-29 (hoog) Pak een archief alleen uit met een filter en een grens. Afgevinkt met de drie uitvoeren.
+- [ ] SCR-29 (hoog) Pak een archief alleen uit met een filter en een grens. Afgevinkt met de vier uitvoeren.
 - [ ] SCR-31 (middel) Maak tijdelijke bestanden in Python met het tempfile-pakket. Afgevinkt met de uitvoer.
 - [ ] SCR-32 (hoog) Draai elk Python-script in een eigen virtuele omgeving met vastgezette afhankelijkheden en hashes. Afgevinkt met de drie uitvoeren.
 - [ ] SCR-33 (hoog) Draai scripts op een Python-versie die nog beveiligingsupdates krijgt. Afgevinkt met de uitvoer en de notitie.
@@ -363,6 +363,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] MSG-16 (kritiek) Geef invoer nooit door als afzender aan sendmail of mail(). Afgevinkt met grep en de testuitvoer.
 - [ ] MSG-17 (hoog) Codeer elke variabele in een HTML-mailsjabloon. Afgevinkt met de testuitvoer.
 - [ ] MSG-18 (hoog) Beslis op het adres dat de parser teruggeeft, met één parser voor de hele keten. Afgevinkt met de testuitvoer.
+- [ ] MSG-50 (middel) Laat een nieuwe of gewijzigde mailopmaak in Rspamd niet hoger scoren dan de vorige versie. [eigen bron] Afgevinkt met de twee koppen en de map.
 - [ ] MSG-32 (middel) Markeer elk automatisch verstuurd bericht. Afgevinkt met de koppen per stroom.
 - [ ] MSG-41 (hoog) Behandel een webhookadres en een bot-token als geheim. Afgevinkt met de uitvoer en het overzicht.
 - [ ] MSG-46 (middel) Behandel een push-abonnement als geheim van één gebruiker en als onvertrouwd adres. Afgevinkt met de testuitvoer.
@@ -372,7 +373,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 ## Bouwen: richtlijnen (40)
 
 ### dicht-web
-- [ ] WEB-10 (laag) Voorkom DOM clobbering. Afgevinkt met de grep en de configuratie.
+- [ ] WEB-10 (laag) Voorkom DOM clobbering. Afgevinkt met de grep-uitvoer, de configuratie en de testuitvoer.
 - [ ] WEB-14 (middel) Rol CSP uit via report-only en houd de rapportage aan. Afgevinkt met data en een voorbeeldmelding.
 - [ ] WEB-18 (middel) Vraag HSTS-preload alleen bewust aan. Afgevinkt met de notitie.
 - [ ] WEB-20 (laag) Schakel ongebruikte browserfuncties uit met Permissions-Policy. Afgevinkt met de header.
@@ -409,7 +410,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] GIT-99 (laag) Reken niet op Docker Content Trust. [bron niet gelezen: CIS] Afgevinkt met beide waar van toepassing.
 
 ### dicht-ai-mcp
-- [ ] AI-58 (hoog) Lees de toolbeschrijvingen en merk het op als ze veranderen. [bron niet gelezen: AGENTIC] Afgevinkt met het opgeslagen bestand en de hash.
+- [ ] AI-58 (hoog) Lees de toolbeschrijvingen en merk het op als ze veranderen. [bron niet gelezen: AGENTIC] Afgevinkt met het opgeslagen bestand, de hash en de testuitvoer.
 
 ### dicht-privacy
 - [ ] PRIV-69 (laag) Ken de uitzonderingen voor inhoud, en gebruik ze niet voor nieuwe inhoud. Afgevinkt met de lijst en een steekproef.
@@ -432,7 +433,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 ### dicht-berichten
 - [ ] MSG-20 (middel) Vraag in een mail nooit om een wachtwoord of betaalgegevens, en zeg dat ook. Afgevinkt met grep en het sjabloon.
 
-## Vóór oplevering: hard (64)
+## Vóór oplevering: hard (70)
 
 ### dicht-web
 - [ ] WEB-71 (hoog) Gebruik robots.txt nooit als afscherming. Afgevinkt met de drie uitvoeren.
@@ -511,8 +512,14 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] VIBE-34 (middel) Standaardinhoud en versiebestanden zijn weg. [alleen: wordpress] Afgevinkt met beide.
 - [ ] VIBE-35 (middel) Geen query in een lus in eigen thema- of mu-plugin-code. [alleen: wordpress] Afgevinkt met de getallen.
 - [ ] VIBE-36 (hoog) Loop beheer, anti-spam en blootstelling na volgens de regels die er al zijn. Afgevinkt met alle drie.
+- [ ] VIBE-44 (hoog) Beweging respecteert prefers-reduced-motion. Afgevinkt met de uitvoer.
+- [ ] VIBE-45 (hoog) Beweging die langer dan 5 seconden doorloopt is te pauzeren. Afgevinkt met de uitvoer.
+- [ ] VIBE-49 (middel) Hover-feedback verloopt vloeiend. Afgevinkt met de uitvoer.
+- [ ] VIBE-51 (middel) Regellengte van lopende tekst. Afgevinkt met de uitvoer.
+- [ ] VIBE-56 (middel) Een foto vult altijd zijn vak. Afgevinkt met de uitvoer en de bekeken schermfoto's.
+- [ ] VIBE-57 (hoog) Focus altijd zichtbaar en niet bedekt. Afgevinkt met de uitvoer.
 
-## Vóór oplevering: richtlijnen (8)
+## Vóór oplevering: richtlijnen (17)
 
 ### dicht-wordpress
 - [ ] WP-61 (middel) Zet de REST API niet uit; beperk wat anoniem zichtbaar is. Afgevinkt met de lijst en de testinzendingen.
@@ -529,6 +536,15 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] VIBE-39 (laag) Een submenu blijft open op de schuine weg ernaartoe. Afgevinkt met de uitvoer.
 - [ ] VIBE-41 (laag) Cijfers in een tabel zijn even breed. Afgevinkt met de uitvoer.
 - [ ] VIBE-42 (laag) Koppen over meer regels zijn gebalanceerd. Afgevinkt met de uitvoer.
+- [ ] VIBE-46 (middel) Beweging hindert lezen en klikken niet. Afgevinkt met de uitvoer.
+- [ ] VIBE-47 (laag) Duur van overgangen. Afgevinkt met de uitvoer.
+- [ ] VIBE-48 (laag) Beweging uit een kleine set tokens. Afgevinkt met de uitvoer.
+- [ ] VIBE-50 (laag) Klikken voelt aan. Afgevinkt met de uitvoer.
+- [ ] VIBE-52 (laag) Leesbare lopende tekst. Afgevinkt met de uitvoer.
+- [ ] VIBE-53 (laag) Kopschaal zonder gat in de middenlaag. Afgevinkt met de uitvoer.
+- [ ] VIBE-54 (laag) Displaykoppen strak gezet. Afgevinkt met de uitvoer.
+- [ ] VIBE-55 (laag) Sectieritme. Afgevinkt met de uitvoer.
+- [ ] VIBE-58 (laag) Overgangen noemen hun eigenschappen. Afgevinkt met de uitvoer.
 
 ## Na oplevering en beheer: hard (31)
 

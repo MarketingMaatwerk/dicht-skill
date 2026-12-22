@@ -111,6 +111,8 @@ def main():
     paden = [os.path.join(cwd, os.path.expanduser(str(p))) for p in paden if p]
     if not any(lib.soort_bestand(p) != "vrij" for p in paden):
         return
+    if tool == "Edit" and len(paden) == 1 and lib.gegevens_edit(paden[0], ti):  # alleen tekst in een gegevensbestand
+        return
     try:
         geladen = lib.geladen_skills(invoer.get("transcript_path"))
     except FileNotFoundError:
