@@ -5,7 +5,7 @@ description: Oplevercontrole tegen gevibecodete sites, met bewijs per regel: lin
 
 # dicht-anti-vibe: oplevercontrole van een website
 
-Sub-skill van `dicht`: 58 regels VIBE, de oplevercontrole uit het eigen websiteproces (stap 9). Meten (alleen lezen, nooit live bij een prospect): `/usr/bin/python3 ~/.claude/skills/dicht-anti-vibe/scripts/vibe_meet.py https://<site>`.
+Sub-skill van `dicht`: 73 regels VIBE, de oplevercontrole uit het eigen websiteproces (stap 9). Meten (alleen lezen, nooit live bij een prospect): `/usr/bin/python3 ~/.claude/skills/dicht-anti-vibe/scripts/vibe_meet.py https://<site>`.
 
 ## Zo gebruik je deze sub-skill
 
@@ -20,20 +20,21 @@ Sub-skill van `dicht`: 58 regels VIBE, de oplevercontrole uit het eigen websitep
 | Bestand | Regels | Onderwerp |
 |---|---|---|
 | `references/vibe-a-inhoud-en-links.md` | VIBE-01 t/m VIBE-09 (9 actief) | Inhoud en links |
-| `references/vibe-b-formulieren-knoppen-en-laden.md` | VIBE-10 t/m VIBE-14, VIBE-43 (6 actief) | Formulieren, knoppen en laden |
+| `references/vibe-b-formulieren-knoppen-en-laden.md` | VIBE-10 t/m VIBE-14, VIBE-43, VIBE-59 (7 actief) | Formulieren, knoppen en laden |
 | `references/vibe-c-mobiel-en-layout.md` | VIBE-15 t/m VIBE-17, VIBE-37 t/m VIBE-42 (9 actief) | Mobiel en layout |
 | `references/vibe-d-snelheid.md` | VIBE-18 t/m VIBE-22 (5 actief) | Snelheid |
 | `references/vibe-e-vindbaarheid-en-verplichte-pagina-s.md` | VIBE-23 t/m VIBE-33 (11 actief) | Vindbaarheid en verplichte pagina's |
 | `references/vibe-f-wordpress.md` | VIBE-34 t/m VIBE-35 (2 actief) | WordPress |
 | `references/vibe-g-beheer-en-anti-spam-verwijzing.md` | VIBE-36 (1 actief) | Beheer en anti-spam (verwijzing) |
 | `references/vibe-h-afwerking.md` | VIBE-44 t/m VIBE-58 (15 actief) | Afwerking |
+| `references/vibe-i-geen-sjabloonsite.md` | VIBE-60 t/m VIBE-73 (14 actief) | Geen sjabloonsite |
 
 ## Wanneer niet
 
 - API, MCP of app zonder voorkant.
-- Beveiliging van de voorkant: `dicht-web`. Beheer, anti-spam en WordPress-blootstelling: VIBE-36 verwijst.
+- Beveiliging van de voorkant: `dicht-web`. Beheer en anti-spam: VIBE-36.
 - Keywords, GEO-tekst en de keuze van schema-typen: het eigen websiteproces (stap 9).
 
 ## Verhouding tot bestaande skills
 
-`webapp-testing` (Playwright) en `performance` (sneller maken). Hier staat wat bij oplevering aantoonbaar moet kloppen.
+`webapp-testing`, `performance`.

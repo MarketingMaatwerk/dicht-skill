@@ -90,6 +90,14 @@ PAGINAS = {
     # VIBE-57: focus achter een vaste balk onderaan
     "/kapot-bedekt": pagina(GOED_CSS + " .balk { position: fixed; left: 0; right: 0; top: 0; height: 120px; background: #222; z-index: 9 } header { margin-top: 0 }",
                             '<div class="balk"></div>' + lijf(band=False)),
+    # VIBE-61, 64, 65: label boven de kop, sterretje, pijl in de knop, mono, gedachtestreep, wending en korte zinnen
+    "/kapot-sjabloon": pagina(GOED_CSS + " .label { font: 12px monospace; text-transform: uppercase }",
+                              KOP + '<main><section><p class="label">Ons aanbod</p><h1>Slapen aan de rand van het dorp</h1><p>\u2728 Nieuw</p><a class="knop" href="/boeken">Boek nu \u2192</a>'
+                              + '<p>Naadloos geregeld \u2014 voor iedereen.</p><p>Snel. Slim. Simpel.</p><p>Dit is geen hotel, het is een beleving.</p></section></main>'),
+    # VIBE-68: de hoofdactie staat onder de vouw
+    "/kapot-vouw": pagina(GOED_CSS, KOP + '<main><section><h1>Slapen aan de rand van het dorp</h1><div style="height:1200px"></div><a class="knop" href="/boeken">Boek een nacht</a></section></main>'),
+    # VIBE-68: de kop ligt achter een balk
+    "/kapot-kopbedekt": pagina(GOED_CSS + " .balk { position: fixed; inset: 0 0 auto 0; height: 420px; background: #222; z-index: 9 }", '<div class="balk"></div>' + lijf(band=False)),
 }
 
 
@@ -153,6 +161,20 @@ def main():
             for pad, woord in (("/kapot-focus", "niet zichtbaar"), ("/kapot-bedekt", "bedekt")):
                 k = vm.focus_afwerking(browser, url + pad, map_)
                 toets(f"VIBE-57 kapot: {woord}", status(k, "VIBE-57")[0] == "FOUT" and woord in status(k, "VIBE-57")[1], status(k, "VIBE-57"))
+            # VIBE-61, 64, 65, 68: sjabloonsporen en het eerste scherm
+            g = vm.sjabloon(browser, [url + "/goed"])
+            for vid in ("VIBE-61", "VIBE-64", "VIBE-65", "VIBE-68"):
+                toets(f"{vid} goede pagina", status(g, vid)[0] == "goed", status(g, vid))
+            k = vm.sjabloon(browser, [url + "/kapot-sjabloon"])
+            d = status(k, "VIBE-61")
+            toets("VIBE-61 kapot: pijl, sterretje en label", d[0] == "na te lopen" and all(w in d[1] for w in ("pijl in knop", "sterretje", "label boven kop")), d)
+            toets("VIBE-64 kapot: monoletter", status(k, "VIBE-64")[0] == "na te lopen" and "mono '" in status(k, "VIBE-64")[1], status(k, "VIBE-64"))
+            d = status(k, "VIBE-65")
+            toets("VIBE-65 kapot: streep, wendingen en korte zinnen", d[0] == "FOUT" and all(w in d[1] for w in ("gedachtestreep", "Naadloos", "Dit is geen", "korte zinnen")), d)
+            k = vm.sjabloon(browser, [url + "/kapot-vouw"])
+            toets("VIBE-68 kapot: hoofdactie onder de vouw", status(k, "VIBE-68")[0] == "FOUT" and "1440 px: knop" in status(k, "VIBE-68")[1], status(k, "VIBE-68"))
+            k = vm.sjabloon(browser, [url + "/kapot-kopbedekt"])
+            toets("VIBE-68 kapot: kop bedekt", status(k, "VIBE-68")[0] == "FOUT" and "bedekt" in status(k, "VIBE-68")[1], status(k, "VIBE-68"))
         finally:
             browser.close()
         # VIBE-56: foto's in drie browsers op drie breedtes

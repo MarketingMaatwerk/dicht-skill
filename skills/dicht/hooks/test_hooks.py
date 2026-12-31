@@ -393,6 +393,63 @@ def toets_herkomst(tmp):
     toets("branch: main en master allebei is twijfel", lib._branch_van(proj, bewijs) is None)
 
 
+def toets_werkmateriaal(tmp):
+    """28-12-2026: de Stop-hook stopte in een groot project met een MemoryError op 19.489 niet gevolgde bestanden."""
+    thuis = os.path.join(tmp, "thuis")
+    p = os.path.join(thuis, "lane")
+    for d in (".dicht", "bewijs", "showcases/a"):
+        os.makedirs(os.path.join(p, d))
+    g = lambda *a, map_=thuis: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-C", map_, *a],
+                                              capture_output=True, text=True, check=True)
+    g("init", "-q", "-b", "main")
+    open(os.path.join(p, ".dicht", "project"), "w").write("type: mcp\n")
+    open(os.path.join(p, ".gitignore"), "w").write("/showcases/\n")
+    open(os.path.join(p, "gevolgd.py"), "w").write("a = 1\n")
+    open(os.path.join(p, "showcases", "a", "vast.py"), "w").write("a = 1\n")
+    g("add", "-f", "lane/.dicht/project", "lane/.gitignore", "lane/gevolgd.py", "lane/showcases/a/vast.py")
+    g("commit", "-qm", "begin")
+
+    def blokkeert(*paden, home=thuis):
+        log = os.path.join(tmp, "werk.jsonl")
+        open(log, "w").write(json.dumps({"type": "assistant", "cwd": p, "message": {"role": "assistant", "content": [
+            {"type": "tool_use", "id": "t%d" % i, "name": "Write", "input": {"file_path": os.path.join(p, x)}} for i, x in enumerate(paden)]}}) + "\n")
+        r = subprocess.run([sys.executable, os.path.join(HIER, "stop_bewijs.py")], capture_output=True, text=True, timeout=30,
+                           env=dict(os.environ, DICHT_THUIS=home),
+                           input=json.dumps({"cwd": p, "session_id": "w", "transcript_path": log, "last_assistant_message": "KLAAR: af."}))
+        return '"block"' in r.stdout
+    toets("werkmateriaal: een genegeerd bestand in de thuisrepo is geen code van het project", not blokkeert("showcases/a/index.html", "showcases/weg/dieper/x.html"))
+    toets("werkmateriaal: een nieuw bestand buiten de genegeerde map blokkeert", blokkeert("showcases/a/index.html", "nieuw.py"))
+    toets("werkmateriaal: een gevolgd bestand blokkeert, ook in een genegeerde map", blokkeert("gevolgd.py") and blokkeert("showcases/a/vast.py"))
+    toets("werkmateriaal: buiten de thuisrepo telt een genegeerd bestand gewoon als code", blokkeert("showcases/a/index.html", home=tmp))
+
+    # Het geheugen: 300 niet gevolgde bestanden van 200 KB (60 MB) met een krappe grens.
+    groot = os.path.join(p, "groot")
+    os.makedirs(groot)
+    blok = "x" * 200_000
+    for i in range(300):
+        open(os.path.join(groot, "%d.txt" % i), "w").write(blok)
+    code = ("import sys, resource; sys.path.insert(0, %r); import regels_voor_wijziging as r\n"
+            "resource.setrlimit(resource.RLIMIT_DATA, (40 * 1024 * 1024,) * 2)\n"
+            "print(sum(b['afgekapt'] is False and len(b['tekst']) for b in r.lees_wijziging(%r, 'HEAD')))" % (os.path.join(HIER, "..", "tools"), p))
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+    toets("wijziging: 60 MB aan niet gevolgde bestanden past in 40 MB geheugen", r.stdout.strip() == str(300 * 200_000), r.stdout + r.stderr[-300:])
+
+    # Zonder profiel: zeggen wat te doen, in een worktree met de kopieeropdracht.
+    rvw = os.path.join(HIER, "..", "tools", "regels_voor_wijziging.py")
+    zonder = lambda map_: subprocess.run([sys.executable, rvw, "--pad", map_], capture_output=True, text=True, timeout=30)
+    r = zonder(p)
+    toets("profiel ontbreekt: melding noemt de intake", r.returncode == 2 and "references/intake.md" in r.stderr and "FileNotFound" not in r.stderr, r.stderr)
+    repo, boom = os.path.join(tmp, "repo"), os.path.join(tmp, "boom")
+    os.makedirs(os.path.join(repo, ".dicht"))
+    open(os.path.join(repo, ".dicht", "profiel.json"), "w").write("{}")
+    g("init", "-q", "-b", "main", map_=repo)
+    g("commit", "-q", "--allow-empty", "-m", "begin", map_=repo)
+    g("worktree", "add", "-q", boom, "-b", "x", map_=repo)
+    r = zonder(boom)
+    toets("profiel ontbreekt in een worktree: melding geeft de kopieeropdracht",
+          r.returncode == 2 and "cp -r %s %s/" % (os.path.join(os.path.realpath(repo), ".dicht"), os.path.realpath(boom)) in r.stderr, r.stderr)
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="dicht-hooktest-", dir="/tmp")
     os.environ["DICHT_GITLEAKS_BIN"] = os.path.join(tmp, "geen-gitleaks")  # een echte binary mag de proef niet veranderen
@@ -1447,6 +1504,8 @@ def main():
         toets("settings: via de sh-regel geeft kapotte invoer een melding en geen blokkade", r.returncode == 0 and "systemMessage" in r.stdout, r.stdout)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    with tempfile.TemporaryDirectory(dir="/var/tmp") as tmp:
+        toets_werkmateriaal(tmp)
     print("\n%d fout(en)" % len(fouten))
     for f in fouten:
         print("  " + f)

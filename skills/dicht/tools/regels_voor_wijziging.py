@@ -22,6 +22,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
@@ -164,7 +165,20 @@ def controleer_profiel(p, index, pat):
     return fouten
 
 
+def zonder_profiel(pad):
+    """Wat te doen als `.dicht/profiel.json` ontbreekt: in een worktree staat het er alleen als het in git zit."""
+    map_ = Path(pad).resolve().parent.parent
+    gedeeld = git(map_, "rev-parse", "--path-format=absolute", "--git-common-dir", mag_falen=True) if map_.is_dir() else None
+    hoofd = Path(gedeeld.strip()).parent if gedeeld else None
+    if hoofd and hoofd != map_ and (hoofd / ".dicht" / "profiel.json").is_file():
+        return "geen %s: dit is een worktree en de hoofdcheckout heeft het profiel wel. Kopieer het: cp -r %s %s/" % (pad, hoofd / ".dicht", map_)
+    return ("geen %s: dit project heeft nog geen profiel. Maak het met de intake (references/intake.md) of geef het pad met --pad of --profiel; "
+            "tot dan geldt de hele checklist" % pad)
+
+
 def lees_profiel(pad, index, pat):
+    if not Path(pad).exists():
+        raise Fout(zonder_profiel(pad))
     try:
         p = json.loads(Path(pad).read_text(encoding="utf-8"))
     except (OSError, ValueError) as f:
@@ -213,37 +227,66 @@ def bepaal_basis(root, opgegeven=None):
 
 
 def lees_wijziging(root, basis=None, commit=None):
-    """Geeft per gewijzigd bestand het pad, de aantallen en de tekst van de toegevoegde en verwijderde regels."""
+    """Geeft per gewijzigd bestand het pad, de aantallen en de tekst van de toegevoegde en verwijderde regels, een voor een:
+    `kies` leest elk bestand een keer, dus er staat nooit meer dan een tekst in het geheugen (28-12-2026: 19.489 niet gevolgde
+    bestanden in een groot project kostten ruim 3,5 GB)."""
     opdracht = ("show", "--format=", commit) if commit else ("diff", basis)
-    aantallen = git(root, *opdracht, "--relative", "--no-renames", "--numstat")
-    bestanden = {}
-    for regel in aantallen.splitlines():
+    aantallen = {}
+    for regel in git(root, *opdracht, "--relative", "--no-renames", "--numstat").splitlines():
         plus, minus, pad = regel.split("\t", 2)
-        bestanden[pad] = {"pad": pad, "plus": int(plus) if plus.isdigit() else 0, "min": int(minus) if minus.isdigit() else 0, "tekst": []}
-    huidig, kop = None, False
-    for regel in git(root, *opdracht, "--relative", "--no-renames", "-U0").splitlines():
+        aantallen[pad] = {"pad": pad, "plus": int(plus) if plus.isdigit() else 0, "min": int(minus) if minus.isdigit() else 0}
+    nieuw = [] if commit else git(root, "ls-files", "--others", "--exclude-standard").splitlines()
+    if not aantallen and not nieuw:
+        raise Fout("geen gewijzigde bestanden tegenover %s; geef een basis op" % (commit or basis)[:12])
+    return _per_bestand(root, opdracht, aantallen, nieuw)
+
+
+def _met_tekst(b, delen):
+    tekst = "\n".join(delen)
+    return dict(b, tekst=tekst[:MAX_TEKST], afgekapt=len(tekst) > MAX_TEKST)
+
+
+def _diff_regels(root, opdracht):
+    """De regels van de diff uit een lopend git-proces, zonder de hele diff in het geheugen; stopt na 30 s zoals `git`."""
+    with subprocess.Popen(["git", "-c", "core.quotepath=off", "-C", str(root), *opdracht, "--relative", "--no-renames", "-U0"],
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace") as p:
+        wekker = threading.Timer(30, p.kill)
+        wekker.start()
+        try:
+            for regel in p.stdout:
+                yield regel.rstrip("\n")
+        finally:
+            wekker.cancel()
+    if p.returncode:
+        raise Fout("git %s mislukt (exitcode %d)" % (opdracht[0], p.returncode))
+
+
+def _per_bestand(root, opdracht, aantallen, nieuw):
+    huidig, delen, lengte, kop = None, [], 0, False
+    for regel in _diff_regels(root, opdracht) if aantallen else ():
         if regel.startswith("diff --git "):
-            huidig, kop = None, True
+            if huidig:
+                yield _met_tekst(huidig, delen)
+            huidig, delen, lengte, kop = None, [], 0, True
         elif regel.startswith("@@"):
             kop = False
         elif kop and regel[:4] in ("--- ", "+++ "):
             if regel[4:] != "/dev/null":
-                huidig = bestanden.get(regel[6:])
-        elif not kop and huidig and regel[:1] in "+-":
-            huidig["tekst"].append(regel[1:])
-    if not commit:
-        for pad in git(root, "ls-files", "--others", "--exclude-standard").splitlines():
-            try:
-                tekst = (Path(root) / pad).read_text(encoding="utf-8", errors="replace")[:MAX_TEKST + 1]
-            except OSError:
-                tekst = ""
-            bestanden[pad] = {"pad": pad, "plus": tekst.count("\n"), "min": 0, "tekst": [tekst]}
-    if not bestanden:
-        raise Fout("geen gewijzigde bestanden tegenover %s; geef een basis op" % (commit or basis)[:12])
-    for b in bestanden.values():
-        tekst = "\n".join(b["tekst"])
-        b["tekst"], b["afgekapt"] = tekst[:MAX_TEKST], len(tekst) > MAX_TEKST
-    return list(bestanden.values())
+                huidig = aantallen.pop(regel[6:], None) or huidig
+        elif not kop and huidig and regel[:1] in "+-" and lengte <= MAX_TEKST:
+            delen.append(regel[1:])
+            lengte += len(regel)
+    if huidig:
+        yield _met_tekst(huidig, delen)
+    for b in aantallen.values():   # zonder tekst in de diff: binair, alleen rechten, of leeg
+        yield _met_tekst(b, [])
+    for pad in nieuw:
+        try:
+            with open(Path(root) / pad, encoding="utf-8", errors="replace") as f:
+                tekst = f.read(MAX_TEKST + 1)
+        except OSError:
+            tekst = ""
+        yield _met_tekst({"pad": pad, "plus": tekst.count("\n"), "min": 0}, [tekst])
 
 
 # --- de keuze ------------------------------------------------------------------

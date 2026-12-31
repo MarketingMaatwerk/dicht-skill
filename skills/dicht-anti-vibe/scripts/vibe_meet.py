@@ -1376,6 +1376,83 @@ def focus_afwerking(browser, url, map_):
             ("goed", f"{stappen} Tab-stappen op 1440 en 390 px: focus zichtbaar, in beeld, niet bedekt; contrast: na te lopen in {map_}/focus-*.png")}
 
 
+TEKENS_JS = r"""() => {
+  const zicht = e => { const b = e.getBoundingClientRect(), s = getComputedStyle(e); return b.width > 1 && b.height > 1 && s.visibility !== 'hidden' && s.opacity !== '0'; };
+  const kort = e => (e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  const knop = e => { const s = getComputedStyle(e); return e.tagName === 'BUTTON' || (s.backgroundColor !== 'rgba(0, 0, 0, 0)' && parseFloat(s.paddingLeft) >= 10) || parseFloat(s.borderTopWidth) >= 1; };
+  const actie = [...document.querySelectorAll('a[href], button')].filter(e => zicht(e) && kort(e) && knop(e));
+  const eigen = e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join('').trim();
+  const alle = [...document.querySelectorAll('body *')].filter(e => !e.closest('script,style,noscript,code,pre,kbd,samp') && eigen(e) && zicht(e));
+  const label = [...document.querySelectorAll('h1,h2,h3')].filter(zicht).filter(h => { const v = h.previousElementSibling; if (!v || !zicht(v) || /^H[1-6]$/.test(v.tagName)) return false;
+    const t = v.innerText.trim(), s = getComputedStyle(v); return t.length > 1 && t.length < 40 && parseFloat(s.fontSize) <= 16 && (s.textTransform === 'uppercase' || (t === t.toUpperCase() && /[A-Z]{3}/.test(t))); });
+  const doos = e => { if (!e) return null; const b = e.getBoundingClientRect(); const o = document.elementFromPoint(b.x + b.width / 2, b.y + Math.min(b.height / 2, b.height - 1));
+    return { t: kort(e), boven: b.top, onder: b.bottom, vrij: !!o && (e.contains(o) || o.contains(e)) }; };
+  const h1 = [...document.querySelectorAll('h1')].find(zicht);
+  const hoofd = document.querySelector('main') || document.body;
+  return { pijl: actie.filter(e => /[\u2190-\u21ff\u27a1\u2794-\u27be\u203a\u00bb]\s*$/.test(e.innerText.trim())).map(kort),
+    ster: alle.filter(e => /[\u2728\u2726\u2727\u2734\u2735\u22c6]/.test(eigen(e))).map(kort),
+    label: label.map(kort), nummer: alle.filter(e => /^0\d[.)]?$/.test(eigen(e))).map(kort), punt: alle.filter(e => / \u00b7 .* \u00b7 /.test(eigen(e))).map(kort),
+    letters: [...new Set(alle.map(e => getComputedStyle(e).fontFamily.split(',')[0].replace(/["']/g, '').trim()))],
+    mono: alle.filter(e => /mono|courier|consolas/i.test(getComputedStyle(e).fontFamily.split(',')[0])).map(kort),
+    streep: alle.filter(e => /[\u2014]| \u2013 /.test(eigen(e))).map(kort),
+    tekst: [...document.querySelectorAll('h1,h2,h3,p,li')].filter(zicht).map(e => e.innerText.trim().replace(/\s+/g, ' ')),
+    h1: doos(h1), knop: doos(actie.find(e => hoofd.contains(e) && !e.closest('header nav, nav'))) };
+}"""
+WENDING = re.compile(r"\b(naadlo\w+|moeitelo\w+|seamless\w*|effortless\w*|naar een hoger niveau|next[- ]level|ontketen\w*)\b", re.I)
+NIET_X = re.compile(r"\b(?:het is|dit is|we zijn|it's|this is)\b[^.!?]{0,30}\b(?:niet|geen|not)\b[^.!?]{1,60}[.,;]\s*(?:maar|het is|dit is|we zijn|it's|but)\b", re.I)
+
+
+def kortademig(t):
+    """Drie zinnen na elkaar van hooguit twee woorden ("Snel. Slim. Simpel.")."""
+    reeks = 0
+    for z in re.split(r"(?<=[.!?])\s+", t):
+        reeks = reeks + 1 if re.search(r"[.!?]$", z) and 0 < len(z.split()) <= 2 else 0
+        if reeks == 3:
+            return True
+    return False
+
+
+def sjabloon(browser, paginas):
+    """VIBE-61, VIBE-64 en VIBE-65 over `paginas` op 1440 px; VIBE-68 op de eerste pagina op 1440x900 en 390x844."""
+    vond, zinnen, letters, mono, eerste = [], [], set(), [], {}
+    for breedte in (1440, 390):
+        ctx = h_context(browser, breedte)
+        try:
+            for i, u in enumerate(paginas if breedte == 1440 else paginas[:1]):
+                pg = h_open(ctx, u)
+                pg.set_viewport_size({"width": breedte, "height": 900 if breedte == 1440 else 844})
+                d = pg.evaluate(TEKENS_JS)
+                pad = urllib.parse.urlsplit(u).path or "/"
+                if i == 0:
+                    eerste[breedte] = d
+                if breedte == 1440:
+                    for soort, naam in (("pijl", "pijl in knop"), ("ster", "sterretje"), ("label", "label boven kop"), ("nummer", "genummerd label"), ("punt", "middenpuntjes")):
+                        vond += [f"{naam} '{t}' op {pad}" for t in d[soort][:3]]
+                    zinnen += [f"gedachtestreep '{t}' op {pad}" for t in d["streep"][:3]]
+                    zinnen += [f"wending '{m[0][:40]}' op {pad}" for t in d["tekst"] for m in [WENDING.search(t) or NIET_X.search(t)] if m][:5]
+                    zinnen += [f"korte zinnen '{t[:40]}' op {pad}" for t in d["tekst"] if kortademig(t)][:3]
+                    letters |= set(d["letters"])
+                    mono += [f"mono '{t}' op {pad}" for t in d["mono"][:3]]
+                pg.close()
+        finally:
+            ctx.close()
+    r = {"VIBE-61": ("na te lopen", "; ".join(vond[:8])) if vond else ("goed", f"0 pijlen, sterretjes, labels, nummers en puntreeksen op {len(paginas)} pagina's; pil, stip en accentwoord met het oog")}
+    std = sorted(x for x in letters if re.match(r"(inter|geist|space grotesk)\b", x, re.I))
+    r["VIBE-64"] = ("na te lopen" if std or mono or len(letters) > 2 else "goed", f"families: {', '.join(sorted(letters)) or 'geen'}" + (f"; standaardletter: {', '.join(std)}" if std else "") + ("; " + "; ".join(mono[:3]) if mono else ""))
+    r["VIBE-65"] = ("FOUT", "; ".join(zinnen[:8])) if zinnen else ("goed", f"0 gedachtestrepen, wendingen en reeksen korte zinnen op {len(paginas)} pagina's")
+    mis = []
+    for b, d in eerste.items():
+        hoogte = 900 if b == 1440 else 844
+        for naam in ("h1", "knop"):
+            x = d[naam]
+            if not x:
+                mis.append(f"{b} px: geen {naam} gevonden")
+            elif x["boven"] < 0 or x["onder"] > hoogte or not x["vrij"]:
+                mis.append(f"{b} px: {naam} '{x['t']}' van {x['boven']:.0f} tot {x['onder']:.0f} van {hoogte}" + ("" if x["vrij"] else ", bedekt"))
+    r["VIBE-68"] = ("FOUT", "; ".join(mis)) if mis else ("goed", "; ".join(f"{b} px: h1 tot {d['h1']['onder']:.0f}, '{d['knop']['t']}' tot {d['knop']['onder']:.0f}" for b, d in eerste.items()))
+    return r
+
+
 def afwerking(p, browser, start, paginas, map_):
     """Thema H: elke deelmeting apart; een fout of botcontrole kost alleen die regels (niet gemeten), nooit goed."""
     from playwright.sync_api import Error
@@ -1384,7 +1461,8 @@ def afwerking(p, browser, start, paginas, map_):
                       (("VIBE-49", "VIBE-50", "VIBE-58"), lambda: hover_afwerking(browser, start)),
                       (("VIBE-51", "VIBE-52", "VIBE-53", "VIBE-54", "VIBE-55"), lambda: typografie(browser, paginas)),
                       (("VIBE-56",), lambda: foto_vult(p, paginas, map_)),
-                      (("VIBE-57",), lambda: focus_afwerking(browser, start, map_))):
+                      (("VIBE-57",), lambda: focus_afwerking(browser, start, map_)),
+                      (("VIBE-61", "VIBE-64", "VIBE-65", "VIBE-68"), lambda: sjabloon(browser, paginas))):
         try:
             r.update(deel())
         except Botmuur as e:

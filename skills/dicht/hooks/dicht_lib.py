@@ -666,11 +666,22 @@ def gegevens_uitkomst(pad, uitkomst):
 SCHRIJF_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
 
 
+def werkmateriaal(pad):
+    """True voor een bestand dat git negeert in de verzamelrepo van de thuismap: gegenereerde uitvoer,
+    geen code van het project (28-12-2026). Alleen daar: in een repo als ~/.claude negeert git alles wat niet met -f is
+    toegevoegd, en is een nieuw bestand gewoon code. Een gevolgd bestand is nooit werkmateriaal; bij twijfel False."""
+    map_ = os.path.dirname(os.path.realpath(pad))
+    while not os.path.isdir(map_):   # de map is na het schrijven opgeruimd: git antwoordt vanuit de eerste die er nog is
+        map_ = os.path.dirname(map_)
+    gedeeld = _git(map_, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return bool(gedeeld) and Path(gedeeld).parent == THUIS and _git(map_, "check-ignore", "-q", "--", os.path.realpath(pad)) is not None
+
+
 def geschreven_projecten(transcript, doelen_bash):
     """De projecten met `.dicht/` waarin de sessie code schreef, uit het sessielog en de logs van haar subagents:
     Write, Edit, MultiEdit en NotebookEdit, en een zichtbare schrijfactie in Bash (`doelen_bash` uit pretool_verplicht.py,
     met dezelfde blinde vlekken: een script, een variabele, `patch`). Een vrij bestand (tekst, ~/docs, /tmp) en alles in
-    `bewijs/` van het project telt niet; een aanroep die werd geweigerd telt wel mee; een afwijkende logregel wordt overgeslagen. Bij Bash, net als in die hook, alleen een bestand dat altijd code is,
+    `bewijs/` van het project telt niet, net als werkmateriaal (zie daar); een aanroep die werd geweigerd telt wel mee; een afwijkende logregel wordt overgeslagen. Bij Bash, net als in die hook, alleen een bestand dat altijd code is,
     en na een `cd` alleen een absoluut doel (waar een relatief doel dan staat, is uit de tekst niet te zien)."""
     import json
     logs = [Path(transcript)] + sorted(Path(transcript).with_suffix("").glob("subagents/*.jsonl"))
@@ -719,7 +730,7 @@ def geschreven_projecten(transcript, doelen_bash):
                             if map_ not in gezien:
                                 gezien[map_] = vind_project(map_)
                             root = gezien[map_]
-                            if root and not os.path.realpath(p).startswith(os.path.realpath(root / "bewijs") + "/"):
+                            if root and root not in roots and not os.path.realpath(p).startswith(os.path.realpath(root / "bewijs") + "/") and not werkmateriaal(p):
                                 aanroep = b.get("id") if b.get("name") == "Edit" and gegevensvelden(p) else None
                                 nu = (p, root, inp.get("old_string"), inp.get("new_string"), bool(inp.get("replace_all")))
                                 if not isinstance(aanroep, str) or not aanroep or gegevens.setdefault(aanroep, nu) != nu:

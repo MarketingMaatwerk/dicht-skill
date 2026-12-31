@@ -1,6 +1,6 @@
 # Checklist klantproject
 
-836 regels: 731 hard, 105 richtlijn. Gemaakt door `tools/bouw.py` uit het veld "Geldt voor"; niet met de hand wijzigen.
+851 regels: 738 hard, 113 richtlijn. Gemaakt door `tools/bouw.py` uit het veld "Geldt voor"; niet met de hand wijzigen.
 Elk punt: ID (ernst) titel, en wat telt als afgevinkt. Het volledige bewijs staat in de referentie van de sub-skill. Een punt dat in dit project niet speelt krijgt in het bewijsbestand `nvt` met een reden.
 
 ## Ontwerp: hard (64)
@@ -123,7 +123,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] PRIV-64 (laag) Herbeoordeel het niveau bij elke wijziging van functie of gegevens. Afgevinkt met de log.
 - [ ] PRIV-78 (middel) Reken erop dat een klant onder de wet zijn eisen aan jou doorlegt. Afgevinkt als de map bestaat en de stukken een datum hebben.
 
-## Bouwen: hard (515)
+## Bouwen: hard (521)
 
 ### dicht-web
 - [ ] WEB-01 (kritiek) Codeer uitvoer per context, als laatste stap. Afgevinkt als beide groen zijn.
@@ -665,7 +665,15 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] MSG-42 (middel) Volg 429 en Retry-After, en blijf onder de grens voor ongeldige verzoeken. Afgevinkt met de testuitvoer.
 - [ ] MSG-48 (middel) Zet geen gevoelige inhoud in een melding. Afgevinkt met de voorbeelden.
 
-## Bouwen: richtlijnen (62)
+### dicht-anti-vibe
+- [ ] VIBE-60 (middel) De ontwerprichting staat vast voordat er gebouwd wordt. Afgevinkt met pad en datum van het ontwerpdocument.
+- [ ] VIBE-65 (middel) Tekst zonder standaardwendingen. Afgevinkt met de uitvoer.
+- [ ] VIBE-68 (hoog) Kop en hoofdactie staan in het eerste scherm. Afgevinkt met de uitvoer.
+- [ ] VIBE-70 (middel) Een verzendknop laat zelf zien dat hij bezig is. Afgevinkt met de Playwright-proef.
+- [ ] VIBE-72 (middel) Een getal in een kop klopt met wat eronder staat. Afgevinkt met de nagetelde lijst.
+- [ ] VIBE-73 (hoog) De breekronde: maak de site met opzet kapot. Afgevinkt met de uitkomst per handeling.
+
+## Bouwen: richtlijnen (70)
 
 ### dicht-web
 - [ ] WEB-14 (middel) Rol CSP uit via report-only en houd de rapportage aan. Afgevinkt met data en een voorbeeldmelding.
@@ -754,7 +762,17 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] MSG-20 (middel) Vraag in een mail nooit om een wachtwoord of betaalgegevens, en zeg dat ook. Afgevinkt met grep en het sjabloon.
 - [ ] MSG-34 (middel) Stuur een automatisch antwoord hooguit één keer per afzender per zeven dagen, naar het envelopadres. Afgevinkt met de testuitvoer.
 
-## Vóór oplevering: hard (82)
+### dicht-anti-vibe
+- [ ] VIBE-61 (middel) Geen sjabloonversiering bij koppen en knoppen. Afgevinkt met de uitvoer.
+- [ ] VIBE-62 (middel) Geen standaardpalet en geen sfeerversiering. Afgevinkt met de herkomst per kleur.
+- [ ] VIBE-63 (middel) Geen kaartensjabloon. Afgevinkt met schermafbeelding en reden per sectie.
+- [ ] VIBE-64 (laag) Het lettertype is een keuze. Afgevinkt met de uitvoer.
+- [ ] VIBE-66 (middel) Beweging heeft een doel en komt niet op elk onderdeel. Afgevinkt met de lijst van bewegingen en hun doel.
+- [ ] VIBE-67 (middel) Laat het echte aanbod zien. Afgevinkt met schermafbeelding en herkomst.
+- [ ] VIBE-69 (laag) Op mobiel blijft de actie bereikbaar op een lange verkooppagina. Afgevinkt met drie schermafbeeldingen op 390 px.
+- [ ] VIBE-71 (laag) Beweging laat zich onderbreken. Afgevinkt met de Playwright-proef.
+
+## Vóór oplevering: hard (83)
 
 ### dicht-web
 - [ ] WEB-71 (hoog) Gebruik robots.txt nooit als afscherming. Afgevinkt met de drie uitvoeren.
@@ -822,6 +840,7 @@ Alleen als het project een script, een geplande taak of een lus bevat die in cro
 - [ ] VIBE-12 (hoog) Elk formulier toont een foutmelding per veld. Afgevinkt met de testuitvoer.
 - [ ] VIBE-14 (hoog) Geen fouten in de console. Afgevinkt met de uitvoer.
 - [ ] VIBE-43 (middel) Een veld voor een eenmalige code heeft autocomplete="one-time-code". Afgevinkt met de uitvoer of de grep.
+- [ ] VIBE-59 (hoog) Alle mails van de site in de huisstijl van de klant. Afgevinkt met testmails en schermafbeeldingen.
 - [ ] VIBE-15 (hoog) Geen horizontale scroll op 320, 360 en 390 px. Afgevinkt met de uitvoer.
 - [ ] VIBE-16 (hoog) Het mobiele menu werkt, ook met het toetsenbord. Afgevinkt met de uitvoer.
 - [ ] VIBE-17 (middel) De testronde scrollt elke pagina echt door, op elk formaat. Afgevinkt met de uitvoer en de bekeken beelden.
